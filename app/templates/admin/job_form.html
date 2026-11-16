@@ -1,0 +1,30 @@
+{% extends "layout_app.html" %}
+{% from "partials/_macros.html" import field %}
+{% block title %}{{ 'Edit job' if job else 'New job' }}{% endblock %}
+{% block page_title %}{{ 'Edit Job Listing' if job else 'New Job Listing' }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>{{ job.title if job else 'Create a job listing' }}</h1><p>Skills are used by the matching algorithm (required = 2 pts, preferred = 1 pt).</p></div>
+  <a href="{{ url_for('admin.jobs') }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</div>
+<div class="card"><div class="card-body p-4">
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row">
+      <div class="col-md-6">{{ field(form.title) }}</div>
+      <div class="col-md-6">{{ field(form.company) }}</div>
+      <div class="col-md-4">{{ field(form.location) }}</div>
+      <div class="col-md-4">{{ field(form.job_type) }}</div>
+      <div class="col-md-4">{{ field(form.experience_level) }}</div>
+      <div class="col-md-6">{{ field(form.salary_range) }}</div>
+      <div class="col-md-6">{{ field(form.apply_url, help='Must be a genuine URL (company page or job board).') }}</div>
+      <div class="col-12">{{ field(form.description, rows=5) }}</div>
+      <div class="col-md-6">{{ field(form.required_skills, placeholder='Python, SQL, Git') }}</div>
+      <div class="col-md-6">{{ field(form.preferred_skills, placeholder='Docker, AWS') }}</div>
+      <div class="col-md-6">{{ field(form.is_sample, help='Tick for fictional demo listings; students see a “Sample” badge.') }}</div>
+      <div class="col-md-6">{{ field(form.is_active) }}</div>
+    </div>
+    <div class="text-end"><button type="submit" class="btn btn-primary px-4">Save job</button></div>
+  </form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "layout_app.html" %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Registered Students{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Students</h1><p>{{ page.total }} student account{{ 's' if page.total != 1 }}.</p></div>
+  <form class="d-flex gap-2" method="get">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search name or email" aria-label="Search students">
+    <button class="btn btn-primary" aria-label="Search"><i class="bi bi-search"></i></button>
+  </form>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Student</th><th class="d-none d-md-table-cell">Registered</th><th class="d-none d-lg-table-cell">Last login</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for u in page.items %}
+        <tr>
+          <td><div class="d-flex align-items-center gap-2"><div class="avatar">{{ u.initials }}</div>
+            <div class="min-w-0"><a href="{{ url_for('admin.user_detail', user_id=u.id) }}" class="fw-semibold text-decoration-none">{{ u.full_name }}</a>
+              <div class="small text-muted text-truncate">{{ u.email }}</div></div></div></td>
+          <td class="d-none d-md-table-cell small text-muted">{{ u.created_at|date }}</td>
+          <td class="d-none d-lg-table-cell small text-muted">{{ u.last_login_at|datetime }}</td>
+          <td>{% if u.is_active_account %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Deactivated</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('admin.user_detail', user_id=u.id) }}" class="btn btn-sm btn-soft">View</a>
+            <form method="post" action="{{ url_for('admin.user_toggle', user_id=u.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-light">{{ 'Deactivate' if u.is_active_account else 'Activate' }}</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5"><div class="empty-state"><i class="bi bi-people"></i>No students found.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% with endpoint='admin.users', params={'q': q} if q else {} %}{% include "admin/_pagination.html" %}{% endwith %}
+</div>
+{% endblock %}

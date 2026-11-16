@@ -1,0 +1,38 @@
+{% extends "layout_app.html" %}
+{% block title %}Activity{% endblock %}
+{% block page_title %}Platform Activity{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Activity</h1><p>Resume analysis and interview activity across all students.</p></div></div>
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link {{ 'active' if tab == 'resumes' }}" href="{{ url_for('admin.activity', tab='resumes') }}">Resume analyses</a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if tab == 'interviews' }}" href="{{ url_for('admin.activity', tab='interviews') }}">Interviews</a></li>
+</ul>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      {% if tab == 'resumes' %}
+        <thead><tr><th>Student</th><th>Score</th><th class="d-none d-md-table-cell">File type</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for a in page.items %}
+          <tr><td><a href="{{ url_for('admin.user_detail', user_id=a.user_id) }}" class="text-decoration-none">{{ a.user.full_name }}</a></td>
+            <td><span class="badge bg-{{ a.overall_score|score_class }}">{{ a.overall_score }}/100</span></td>
+            <td class="d-none d-md-table-cell text-uppercase small">{{ a.resume.file_type }}</td>
+            <td class="small text-muted">{{ a.created_at|datetime }}</td></tr>
+        {% else %}<tr><td colspan="4"><div class="empty-state"><i class="bi bi-file-earmark-text"></i>No resume analyses yet.</div></td></tr>{% endfor %}
+        </tbody>
+      {% else %}
+        <thead><tr><th>Student</th><th>Role</th><th>Difficulty</th><th>Status</th><th>Score</th><th class="d-none d-md-table-cell">Date</th></tr></thead>
+        <tbody>
+        {% for i in page.items %}
+          <tr><td><a href="{{ url_for('admin.user_detail', user_id=i.user_id) }}" class="text-decoration-none">{{ i.user.full_name }}</a></td>
+            <td>{{ i.job_role }}</td><td>{{ i.difficulty }}</td><td class="small">{{ i.status|replace('_', ' ') }}</td>
+            <td>{% if i.overall_score is not none %}<span class="badge bg-{{ i.overall_score|score_class }}">{{ i.overall_score }}</span>{% else %}—{% endif %}</td>
+            <td class="d-none d-md-table-cell small text-muted">{{ i.started_at|datetime }}</td></tr>
+        {% else %}<tr><td colspan="6"><div class="empty-state"><i class="bi bi-chat-square-dots"></i>No interviews yet.</div></td></tr>{% endfor %}
+        </tbody>
+      {% endif %}
+    </table>
+  </div>
+  {% with endpoint='admin.activity', params={'tab': tab} %}{% include "admin/_pagination.html" %}{% endwith %}
+</div>
+{% endblock %}

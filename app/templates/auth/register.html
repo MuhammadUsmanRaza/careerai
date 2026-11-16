@@ -1,0 +1,19 @@
+{% extends "auth/_auth_layout.html" %}
+{% from "partials/_macros.html" import field %}
+{% block title %}Create account{% endblock %}
+{% block auth_content %}
+<h1 class="mb-2">Create your account.</h1>
+<p class="text-muted mb-4">Start improving your resume and interview skills today.</p>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  {{ field(form.full_name, placeholder='e.g. Ayesha Khan') }}
+  {{ field(form.email, placeholder='you@example.com') }}
+  <div class="row">
+    <div class="col-sm-6">{{ field(form.password, help='8+ characters, letters and numbers') }}</div>
+    <div class="col-sm-6">{{ field(form.confirm_password) }}</div>
+  </div>
+  {{ field(form.accept_terms) }}
+  <button type="submit" class="btn btn-primary w-100 py-2">Create account</button>
+</form>
+<p class="text-center text-muted mt-4 mb-0">Already registered? <a href="{{ url_for('auth.login') }}" class="fw-semibold">Log in</a></p>
+{% endblock %}

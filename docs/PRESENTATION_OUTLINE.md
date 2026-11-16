@@ -1,0 +1,102 @@
+# CareerAI — University Presentation Outline
+
+**Suggested length:** 14–17 minutes + 5 minutes Q&A · **Slides:** 15
+
+---
+
+### Slide 1 — Title
+* CareerAI: AI-Powered Career Guidance, Resume Analysis & Mock Interview Platform
+* Course: Web Technologies · student name(s), roll number(s), supervisor, date
+
+### Slide 2 — The problem
+* Students don't know how strong their resume is
+* Few chances to practise interviews and get honest feedback
+* Unclear which careers and skills to pursue
+* *Speaker note:* ask the audience how many have practised an interview with feedback.
+
+### Slide 3 — Our solution
+* One platform: Resume Analyzer · Mock Interview · Career Guidance · Job Matching · Skill Gap · Roadmaps
+* AI by Google Gemini, with all results saved to a personal dashboard
+
+### Slide 4 — Technology stack
+* Frontend: HTML5, CSS3, JavaScript, Bootstrap 5, Bootstrap Icons, Chart.js
+* Backend: Python, Flask Blueprints, Flask-Login, Flask-WTF
+* Database: MySQL with SQLAlchemy and PyMySQL
+* AI: Gemini through the official `google-genai` SDK
+* Testing: pytest (87 automated tests)
+
+### Slide 5 — System architecture
+* Show the architecture diagram (docs §2): Browser → Flask Blueprints → Services → MySQL / Gemini
+* Point out: **all AI calls go through one service**, and the API key never reaches the browser
+
+### Slide 6 — Database design
+* Show the ER diagram (docs §5): 14 tables
+* Highlight: foreign keys with cascade delete, unique constraints, JSON columns for AI results
+
+### Slide 7 — Use cases and data flow
+* Use case diagram: Student vs Administrator vs Gemini
+* Level-1 DFD: how a resume becomes an analysis
+
+### Slide 8 — LIVE DEMO part 1: student journey (≈4 min)
+1. Register → complete profile → add skills
+2. Upload resume → walk through score, missing skills → *Add skills to profile*
+3. Dashboard updates with charts and recommended jobs
+
+### Slide 9 — LIVE DEMO part 2: mock interview, the key feature (≈4 min)
+1. Role "Python Developer", Medium, 3 questions
+2. Answer one question well and one poorly, and compare the feedback
+3. Show the results page: overall score, criteria radar, study topics, Q&A review
+
+### Slide 9b — LIVE DEMO part 3: AI Resume Builder (≈2 min)
+1. Pick the *Creative* template → type a summary → show the live preview updating
+2. Click *Improve wording*, explain the Accept/Discard review step and the "new numbers" warning
+3. Switch to the *ATS-friendly* template → *Download PDF* → open the PDF
+4. *Analyse with AI* → the analysis links back to the editor with the suggestions
+* *Speaker note:* stress that the AI never invents degrees, jobs or numbers.
+
+### Slide 10 — How scoring works (transparency)
+* Per answer: Gemini rates 5 criteria from 0 to 100
+* CareerAI computes `0.30 technical + 0.25 relevance + 0.20 problem solving + 0.15 communication + 0.10 confidence`
+* Overall = average of answer scores, reproducible from the database
+* Honest limit: text only, with no voice, video or facial analysis
+
+### Slide 11 — Job matching and roadmaps
+* Match % = weighted skills you have ÷ all weighted skills (required = 2, preferred = 1)
+* Skill gap → one click → AI roadmap (beginner/intermediate/advanced) → tick progress
+* Sample job listings are clearly labelled, and resource links are verified or are web searches (never invented URLs)
+
+### Slide 12 — Security
+* Hashed passwords, CSRF tokens, ORM (no SQL injection), role decorators, ownership checks
+* Upload validation: extension + magic bytes + 5 MB limit + random filenames
+* Secrets in `.env`; AI errors handled gracefully, with no fake results
+
+### Slide 13 — Testing and quality
+* 129 automated tests, all passing: auth, uploads, AI pipeline, interview flow, matching, admin, cascades
+* Smoke test follows every link on every page, so there are no dead buttons
+* Admin dashboard demo (≈1 min): statistics, job management, skill categories
+
+### Slide 14 — Conclusion and future work
+* Achieved: all 9 modules working end to end with real AI and real persistence
+* Future: live job API, voice answers via speech-to-text, email verification, PDF report export
+* Thank you · Questions
+
+---
+
+## Demo preparation checklist
+* [ ] MySQL running; `flask --app app init-db` done; admin created
+* [ ] Valid `GEMINI_API_KEY` in `.env`; test one AI call before the presentation
+* [ ] A sample resume PDF ready on the desktop
+* [ ] Two browser profiles: one logged in as a student, one as admin
+* [ ] Backup: screenshots of each page in case of no internet during the demo
+
+## Likely examiner questions (with short answers)
+| Question | Answer |
+|----------|--------|
+| What if Gemini is down? | The service raises a friendly error, nothing fake is saved, and the user retries. Tested in `test_ai_failure_*`. |
+| How do you stop users seeing each other's data? | Every query on user-owned data checks `user_id == current_user.id`; other users' records return 404 (tested). |
+| Why JSON columns? | AI lists (strengths, skills) vary in length. JSON keeps them structured while scores stay in typed integer columns. |
+| How is the API key protected? | It is read from `.env` on the server only; the browser talks to Flask, never to Gemini. |
+| Are the jobs real? | They are labelled demo listings; the button opens a real job-board search. Admins can add real listings. |
+| How do you stop the resume AI from making things up? | Prompts forbid new facts, suggestions need the user's approval, numbers the user did not write are flagged, and skill suggestions must cite evidence from the resume. |
+| Why ReportLab for PDFs? | Pure Python with no system dependencies; its flowing layout wraps text and adds pages automatically, so nothing overflows. |
+| Why compute the score yourselves instead of asking the AI? | It makes the score transparent, consistent and reproducible from stored data. |

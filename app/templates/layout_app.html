@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="app-shell">
+  {% include "partials/_sidebar.html" %}
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-toggle" data-sidebar-toggle aria-label="Open menu"><i class="bi bi-list fs-4"></i></button>
+      <div class="page-title">{% block page_title %}{% endblock %}</div>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        {% block topbar_actions %}{% endblock %}
+      </div>
+    </header>
+    <main class="content">
+      {% include "partials/_flashes.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

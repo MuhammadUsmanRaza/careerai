@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<main class="min-vh-100 d-flex align-items-center justify-content-center p-3">
+  <div class="text-center rise" style="max-width: 520px">
+    <div class="serif mb-2" style="font-size: clamp(6rem, 16vw, 9rem); line-height: .9; color: var(--em)">{{ code }}</div>
+    <h1 class="serif mb-3" style="font-size: 2.4rem">{{ title }}</h1>
+    <p class="text-muted mb-4">{{ message }}</p>
+    <div class="d-flex gap-2 justify-content-center">
+      <button type="button" class="btn btn-light" data-history-back>Go back</button>
+      <a href="{{ url_for('dashboard.landing') }}" class="btn btn-primary">Home</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

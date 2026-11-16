@@ -1,0 +1,15 @@
+{% extends "auth/_auth_layout.html" %}
+{% from "partials/_macros.html" import field %}
+{% block title %}Log in{% endblock %}
+{% block auth_content %}
+<h1 class="mb-2">Welcome back.</h1>
+<p class="text-muted mb-4">Log in to continue your career journey.</p>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  {{ field(form.email, placeholder='you@example.com') }}
+  {{ field(form.password, placeholder='Your password') }}
+  {{ field(form.remember) }}
+  <button type="submit" class="btn btn-primary w-100 py-2">Log in</button>
+</form>
+<p class="text-center text-muted mt-4 mb-0">New to CareerAI? <a href="{{ url_for('auth.register') }}" class="fw-semibold">Create an account</a></p>
+{% endblock %}

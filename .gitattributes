@@ -1,0 +1,10 @@
+# Normalise line endings for source files
+* text=auto
+
+# Third-party bundles must stay byte-for-byte identical to the official releases
+# (their integrity is checked against published SRI / npm checksums), so never convert them.
+app/static/vendor/** -text
+*.woff2 binary
+*.woff binary
+*.png binary
+*.pdf binary

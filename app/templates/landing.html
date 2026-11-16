@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import score_ring %}
+{% block title %}AI Career Guidance, Resume Analysis & Mock Interviews{% endblock %}
+{% block body %}
+<nav class="public-nav" aria-label="Main">
+  <div class="container d-flex align-items-center gap-4">
+    <a class="brand" href="{{ url_for('dashboard.landing') }}"><span class="brand-mark">Career<em>AI</em></span></a>
+    <div class="nav-links ms-auto">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="{{ url_for('auth.login') }}">Log in</a>
+    </div>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary ms-auto ms-lg-0">Get started</a>
+  </div>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="container">
+    {% include "partials/_flashes.html" %}
+    <div class="row align-items-center g-4 g-lg-5">
+      <div class="col-lg-6">
+        <span class="eyebrow rise">AI career studio</span>
+        <h1 class="rise rise-2">Land the role you’ve been <em>working toward.</em></h1>
+        <p class="lead mb-4 rise rise-3">A private AI career coach powered by Google Gemini. Score your resume, rehearse real
+          interviews with instant feedback, and follow a roadmap built around your own skills.</p>
+        <div class="d-flex flex-wrap gap-2 rise rise-4">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Create free account <i class="bi bi-arrow-right ms-1"></i></a>
+          <a href="#features" class="btn btn-light btn-lg">Explore features</a>
+        </div>
+        <div class="hero-trust rise rise-4">
+          <div><b>8</b>AI tools in one place</div>
+          <div><b>3</b>interview difficulty levels</div>
+          <div><b>100%</b>private to your account</div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="hero-stage rise rise-3" aria-label="Illustration of the CareerAI interface">
+          <div class="hero-card score">
+            <div class="small-caps">Resume analysis</div>
+            <div class="d-flex align-items-center gap-4 mt-3">
+              <div class="flex-shrink-0">{{ score_ring(82, size='sm') }}</div>
+              <div class="d-grid gap-2 flex-grow-1 min-w-0">
+                {% for name, value in [('Content', 84), ('Skills', 78), ('Impact', 66), ('Formatting', 90)] %}
+                <div class="bar-row"><span>{{ name }}</span><div class="track"><div class="fill" style="width: {{ value }}%"></div></div><span>{{ value }}</span></div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          <div class="hero-card chat">
+            <div class="small-caps">Mock interview · Question 2 of 5</div>
+            <div class="q">When would you choose a tuple over a list in Python?</div>
+            <div class="ans">Tuples are immutable and hashable, so I use them for fixed records like coordinates or dictionary keys…</div>
+            <div class="d-flex align-items-center gap-3 mt-3 small text-muted">
+              <span class="badge bg-success flex-shrink-0"><i class="bi bi-check2 me-1"></i>78 / 100</span>
+              Clear and relevant — add a performance note.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-head">
+      <div><span class="eyebrow">Everything in one place</span><h2>One studio for your whole job search.</h2></div>
+      <p>Every result is stored in your private dashboard, so you can watch your resume score, interview performance and skills grow over time.</p>
+    </div>
+    <div class="feature-grid">
+      {% for icon, title, text in [
+        ('file-earmark-text', 'Resume Analyzer', 'Upload a PDF or DOCX for a score out of 100, strengths, gaps and concrete improvements.'),
+        ('chat-square-text', 'Mock Interviews', 'Role-specific questions at three difficulty levels, scored answer by answer, with a final report.'),
+        ('file-earmark-richtext', 'Resume Builder', 'Five templates, a live preview and an AI writing assistant that never invents experience.'),
+        ('compass', 'Career Guidance', 'Career paths matched to your education, skills and interests — each with clear reasons.'),
+        ('briefcase', 'Job Matching', 'A transparent skill-based match for every listing, and the exact skills you are missing.'),
+        ('signpost-split', 'Learning Roadmaps', 'Beginner to advanced plans with time estimates, verified resources and progress tracking.'),
+      ] %}
+      <div class="feature">
+        <div class="feature-top"><i class="bi bi-{{ icon }}" aria-hidden="true"></i><span class="num">{{ '%02d' % loop.index }}</span></div>
+        <h3>{{ title }}</h3>
+        <p>{{ text }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="container">
+    <div class="section-head">
+      <div><span class="eyebrow">How it works</span><h2>From profile to offer-ready in four steps.</h2></div>
+      <p>CareerAI combines Gemini with your real profile data — no generic advice, and no invented results.</p>
+    </div>
+    <div class="steps">
+      {% for t, d in [('Build your profile', 'Add your education, interests and skills.'),
+                      ('Analyse your resume', 'Get an honest score and specific fixes.'),
+                      ('Rehearse interviews', 'Answer real questions and get instant feedback.'),
+                      ('Close the gaps', 'Follow your roadmap and apply to matching roles.')] %}
+      <div class="step"><div class="n">{{ loop.index }}</div><h3>{{ t }}</h3><p>{{ d }}</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="pb-5">
+  <div class="container">
+    <div class="cta-band">
+      <h2>Your next role starts with <em>one honest assessment.</em></h2>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-ivory btn-lg">Create free account <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container d-flex flex-wrap justify-content-between gap-2">
+    <span>© CareerAI — Web Technologies semester project</span>
+    <span>AI feedback is guidance, not a guarantee of employment outcomes.</span>
+  </div>
+</footer>
+{% endblock %}

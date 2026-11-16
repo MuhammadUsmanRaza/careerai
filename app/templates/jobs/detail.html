@@ -1,0 +1,42 @@
+{% extends "layout_app.html" %}
+{% from "partials/_macros.html" import score_ring %}
+{% block title %}{{ job.title }}{% endblock %}
+{% block page_title %}Job Details{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ job.title }} {% if job.is_sample %}<span class="badge sample-badge fs-6 align-middle">Sample listing</span>{% endif %}</h1>
+    <p>{{ job.company }} · {{ job.location }} · {{ job.job_type }} · {{ job.experience_level }}{% if job.salary_range %} · {{ job.salary_range }}{% endif %}</p>
+  </div>
+  <a href="{{ url_for('jobs.index') }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Back to jobs</a>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card mb-4"><div class="card-header">Description</div>
+      <div class="card-body"><p style="white-space:pre-wrap" class="mb-0">{{ job.description }}</p></div></div>
+    <div class="card"><div class="card-header">Skill requirements</div>
+      <div class="table-responsive"><table class="table">
+        <thead><tr><th>Skill</th><th>Importance</th><th>Points</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for s in match.matched %}<tr><td class="fw-semibold">{{ s.name }}</td><td class="text-capitalize">{{ s.importance }}</td><td>{{ weights[s.importance] }}</td><td><span class="chip chip-success mb-0"><i class="bi bi-check-lg"></i>You have it</span></td></tr>{% endfor %}
+        {% for s in match.missing %}<tr><td class="fw-semibold">{{ s.name }}</td><td class="text-capitalize">{{ s.importance }}</td><td>{{ weights[s.importance] }}</td><td><span class="chip chip-danger mb-0"><i class="bi bi-x-lg"></i>Missing</span></td></tr>{% endfor %}
+        </tbody></table></div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-4"><div class="card-body text-center p-4">
+      <div class="small-caps mb-3">Your match</div>
+      {{ score_ring(match.percent, 'match %') }}
+      <p class="small text-muted mt-3">You have {{ match.matched|length }} of {{ job.skills|length }} listed skills.</p>
+      <div class="d-grid gap-2">
+        {% if job.apply_url %}
+        <a href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          {{ 'Find similar real jobs' if job.is_sample else 'Apply on company site' }} <i class="bi bi-box-arrow-up-right ms-1"></i></a>
+        {% endif %}
+        <a href="{{ url_for('jobs.skill_gap', job_id=job.id) }}" class="btn btn-soft">Analyse skill gap</a>
+        <a href="{{ url_for('interview.setup', role=job.title) }}" class="btn btn-light">Practise interview for this role</a>
+      </div>
+      {% if job.is_sample %}<p class="small text-muted mt-3 mb-0">This is a fictional demonstration listing. The button opens a genuine job-board search for “{{ job.title }}”.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

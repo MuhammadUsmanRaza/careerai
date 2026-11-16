@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Secrets
+.env
+
+# Uploaded user files (private data)
+uploads/resumes/*
+!uploads/resumes/.gitkeep
+uploads/generated/*
+!uploads/generated/.gitkeep
+
+# Local databases / logs
+*.sqlite3
+*.db
+instance/
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
