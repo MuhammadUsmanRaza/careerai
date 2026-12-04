@@ -1,0 +1,593 @@
+{
+  "SKILLS": {
+    "Programming Languages": [
+      "Python",
+      "JavaScript",
+      "TypeScript",
+      "Java",
+      "C++",
+      "C#",
+      "PHP",
+      "SQL"
+    ],
+    "Web Development": [
+      "HTML",
+      "CSS",
+      "Bootstrap",
+      "React",
+      "Node.js",
+      "Flask",
+      "Django",
+      "REST APIs"
+    ],
+    "Databases": [
+      "MySQL",
+      "PostgreSQL",
+      "MongoDB"
+    ],
+    "Data & AI": [
+      "Pandas",
+      "NumPy",
+      "Data Visualization",
+      "Statistics",
+      "Machine Learning",
+      "Deep Learning",
+      "Scikit-learn",
+      "TensorFlow",
+      "Power BI",
+      "Excel",
+      "Tableau"
+    ],
+    "Design": [
+      "Figma",
+      "UI Design",
+      "UX Research",
+      "Wireframing",
+      "Prototyping"
+    ],
+    "DevOps & Cloud": [
+      "Git",
+      "Docker",
+      "Linux",
+      "AWS",
+      "CI/CD"
+    ],
+    "Computer Science": [
+      "Data Structures",
+      "Algorithms",
+      "OOP",
+      "Software Testing"
+    ],
+    "Soft Skills": [
+      "Communication",
+      "Teamwork",
+      "Problem Solving",
+      "Agile"
+    ]
+  },
+  "JOBS": [
+    {
+      "title": "Junior Python Developer",
+      "company": "Nimbus Labs",
+      "location": "Lahore, Pakistan",
+      "job_type": "Full-time",
+      "experience_level": "Junior",
+      "salary_range": "PKR 80k–120k / month",
+      "description": "Build and maintain backend services and internal tools in Python. Work with REST APIs, relational databases and version control in a small agile team.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=Junior%20Python%20Developer",
+      "skills": {
+        "Python": "required",
+        "Flask": "required",
+        "SQL": "required",
+        "Git": "required",
+        "REST APIs": "required",
+        "Docker": "preferred",
+        "Software Testing": "preferred"
+      }
+    },
+    {
+      "title": "Frontend Web Developer",
+      "company": "PixelCraft Studio",
+      "location": "Karachi, Pakistan",
+      "job_type": "Full-time",
+      "experience_level": "Junior",
+      "salary_range": "PKR 70k–110k / month",
+      "description": "Turn designs into responsive, accessible web pages. Collaborate with designers and backend engineers to ship user-facing features.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=Frontend%20Web%20Developer",
+      "skills": {
+        "HTML": "required",
+        "CSS": "required",
+        "JavaScript": "required",
+        "React": "required",
+        "Bootstrap": "preferred",
+        "Git": "required",
+        "Figma": "preferred"
+      }
+    },
+    {
+      "title": "Web Development Intern",
+      "company": "BrightPath Digital",
+      "location": "Remote",
+      "job_type": "Internship",
+      "experience_level": "Entry",
+      "salary_range": "Stipend",
+      "description": "Three-month internship building landing pages and small web apps under mentorship.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=Web%20Development%20Intern",
+      "skills": {
+        "HTML": "required",
+        "CSS": "required",
+        "JavaScript": "required",
+        "Git": "preferred",
+        "Bootstrap": "preferred"
+      }
+    },
+    {
+      "title": "Data Analyst",
+      "company": "InsightWorks Analytics",
+      "location": "Islamabad, Pakistan",
+      "job_type": "Full-time",
+      "experience_level": "Entry",
+      "salary_range": "PKR 90k–130k / month",
+      "description": "Clean, analyse and visualise business data. Build dashboards and present findings to stakeholders.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=Data%20Analyst",
+      "skills": {
+        "SQL": "required",
+        "Excel": "required",
+        "Python": "required",
+        "Pandas": "required",
+        "Data Visualization": "required",
+        "Power BI": "preferred",
+        "Statistics": "required",
+        "Communication": "preferred"
+      }
+    },
+    {
+      "title": "Machine Learning Engineer",
+      "company": "Cortex AI Solutions",
+      "location": "Remote",
+      "job_type": "Remote",
+      "experience_level": "Mid",
+      "salary_range": "USD 1,500–2,500 / month",
+      "description": "Design, train and deploy machine learning models. Own data pipelines and model evaluation.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=Machine%20Learning%20Engineer",
+      "skills": {
+        "Python": "required",
+        "Machine Learning": "required",
+        "Scikit-learn": "required",
+        "NumPy": "required",
+        "Pandas": "required",
+        "Deep Learning": "preferred",
+        "TensorFlow": "preferred",
+        "Docker": "preferred",
+        "Statistics": "required"
+      }
+    },
+    {
+      "title": "Software Engineer (Java)",
+      "company": "Vertex Systems",
+      "location": "Lahore, Pakistan",
+      "job_type": "Full-time",
+      "experience_level": "Junior",
+      "salary_range": "PKR 100k–150k / month",
+      "description": "Develop enterprise applications in Java following clean-code and object-oriented principles.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=Software%20Engineer%20%28Java%29",
+      "skills": {
+        "Java": "required",
+        "OOP": "required",
+        "SQL": "required",
+        "Data Structures": "required",
+        "Algorithms": "required",
+        "Git": "required",
+        "Software Testing": "preferred"
+      }
+    },
+    {
+      "title": "UI/UX Designer",
+      "company": "Canvas & Co.",
+      "location": "Karachi, Pakistan",
+      "job_type": "Full-time",
+      "experience_level": "Junior",
+      "salary_range": "PKR 70k–100k / month",
+      "description": "Research user needs and design intuitive interfaces from wireframes to high-fidelity prototypes.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=UI/UX%20Designer",
+      "skills": {
+        "Figma": "required",
+        "UI Design": "required",
+        "UX Research": "required",
+        "Wireframing": "required",
+        "Prototyping": "required",
+        "HTML": "preferred",
+        "CSS": "preferred",
+        "Communication": "preferred"
+      }
+    },
+    {
+      "title": "Full Stack Developer",
+      "company": "StackForge",
+      "location": "Remote",
+      "job_type": "Contract",
+      "experience_level": "Mid",
+      "salary_range": "USD 20–30 / hour",
+      "description": "Deliver end-to-end features across a React frontend and Node.js backend with a SQL database.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=Full%20Stack%20Developer",
+      "skills": {
+        "JavaScript": "required",
+        "React": "required",
+        "Node.js": "required",
+        "MySQL": "required",
+        "REST APIs": "required",
+        "Git": "required",
+        "TypeScript": "preferred",
+        "Docker": "preferred"
+      }
+    },
+    {
+      "title": "DevOps Engineer",
+      "company": "CloudNest",
+      "location": "Islamabad, Pakistan",
+      "job_type": "Full-time",
+      "experience_level": "Mid",
+      "salary_range": "PKR 180k–250k / month",
+      "description": "Automate builds and deployments, manage cloud infrastructure and monitor production systems.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=DevOps%20Engineer",
+      "skills": {
+        "Linux": "required",
+        "Docker": "required",
+        "CI/CD": "required",
+        "AWS": "required",
+        "Git": "required",
+        "Python": "preferred"
+      }
+    },
+    {
+      "title": "Backend Developer (Django)",
+      "company": "Orbit Commerce",
+      "location": "Faisalabad, Pakistan",
+      "job_type": "Part-time",
+      "experience_level": "Junior",
+      "salary_range": "PKR 50k–70k / month",
+      "description": "Part-time role extending a Django e-commerce backend and its PostgreSQL database.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=Backend%20Developer%20%28Django%29",
+      "skills": {
+        "Python": "required",
+        "Django": "required",
+        "PostgreSQL": "required",
+        "REST APIs": "required",
+        "Git": "required",
+        "Software Testing": "preferred"
+      }
+    },
+    {
+      "title": "Business Intelligence Intern",
+      "company": "Metric Hub",
+      "location": "Lahore, Pakistan",
+      "job_type": "Internship",
+      "experience_level": "Entry",
+      "salary_range": "Stipend",
+      "description": "Support the BI team by preparing reports and dashboards in Power BI and Excel.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=Business%20Intelligence%20Intern",
+      "skills": {
+        "Excel": "required",
+        "Power BI": "required",
+        "SQL": "preferred",
+        "Data Visualization": "required",
+        "Communication": "preferred"
+      }
+    },
+    {
+      "title": "QA Automation Engineer",
+      "company": "TestRight Labs",
+      "location": "Remote",
+      "job_type": "Remote",
+      "experience_level": "Junior",
+      "salary_range": "USD 900–1,400 / month",
+      "description": "Write automated tests for web applications and integrate them into CI pipelines.",
+      "apply_url": "https://www.linkedin.com/jobs/search/?keywords=QA%20Automation%20Engineer",
+      "skills": {
+        "Python": "required",
+        "Software Testing": "required",
+        "Git": "required",
+        "CI/CD": "preferred",
+        "JavaScript": "preferred",
+        "Agile": "preferred"
+      }
+    }
+  ],
+  "LEARNING_RESOURCES": [
+    {
+      "skill": "HTML",
+      "title": "HTML: HyperText Markup Language",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+      "provider": "MDN Web Docs",
+      "resource_type": "Docs",
+      "level": "beginner"
+    },
+    {
+      "skill": "CSS",
+      "title": "CSS: Cascading Style Sheets",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS",
+      "provider": "MDN Web Docs",
+      "resource_type": "Docs",
+      "level": "beginner"
+    },
+    {
+      "skill": "JavaScript",
+      "title": "JavaScript Guide",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+      "provider": "MDN Web Docs",
+      "resource_type": "Docs",
+      "level": "beginner"
+    },
+    {
+      "skill": "JavaScript",
+      "title": "The Modern JavaScript Tutorial",
+      "url": "https://javascript.info/",
+      "provider": "javascript.info",
+      "resource_type": "Tutorial",
+      "level": "intermediate"
+    },
+    {
+      "skill": "TypeScript",
+      "title": "The TypeScript Handbook",
+      "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+      "provider": "TypeScript",
+      "resource_type": "Docs",
+      "level": "intermediate"
+    },
+    {
+      "skill": "Python",
+      "title": "The Python Tutorial",
+      "url": "https://docs.python.org/3/tutorial/",
+      "provider": "Python.org",
+      "resource_type": "Docs",
+      "level": "beginner"
+    },
+    {
+      "skill": "Flask",
+      "title": "Flask Tutorial",
+      "url": "https://flask.palletsprojects.com/en/stable/tutorial/",
+      "provider": "Pallets Projects",
+      "resource_type": "Tutorial",
+      "level": "intermediate"
+    },
+    {
+      "skill": "Django",
+      "title": "Writing your first Django app",
+      "url": "https://docs.djangoproject.com/en/stable/intro/tutorial01/",
+      "provider": "Django Project",
+      "resource_type": "Tutorial",
+      "level": "intermediate"
+    },
+    {
+      "skill": "React",
+      "title": "Learn React",
+      "url": "https://react.dev/learn",
+      "provider": "react.dev",
+      "resource_type": "Docs",
+      "level": "intermediate"
+    },
+    {
+      "skill": "Node.js",
+      "title": "Introduction to Node.js",
+      "url": "https://nodejs.org/en/learn/getting-started/introduction-to-nodejs",
+      "provider": "Node.js",
+      "resource_type": "Docs",
+      "level": "intermediate"
+    },
+    {
+      "skill": "Bootstrap",
+      "title": "Bootstrap 5 Documentation",
+      "url": "https://getbootstrap.com/docs/5.3/getting-started/introduction/",
+      "provider": "Bootstrap",
+      "resource_type": "Docs",
+      "level": "beginner"
+    },
+    {
+      "skill": "REST APIs",
+      "title": "HTTP overview",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+      "provider": "MDN Web Docs",
+      "resource_type": "Docs",
+      "level": "intermediate"
+    },
+    {
+      "skill": "Java",
+      "title": "Learn Java",
+      "url": "https://dev.java/learn/",
+      "provider": "dev.java (Oracle)",
+      "resource_type": "Tutorial",
+      "level": "beginner"
+    },
+    {
+      "skill": "SQL",
+      "title": "SQL Tutorial",
+      "url": "https://www.w3schools.com/sql/",
+      "provider": "W3Schools",
+      "resource_type": "Tutorial",
+      "level": "beginner"
+    },
+    {
+      "skill": "MySQL",
+      "title": "MySQL Tutorial (Reference Manual)",
+      "url": "https://dev.mysql.com/doc/refman/8.0/en/tutorial.html",
+      "provider": "Oracle MySQL",
+      "resource_type": "Docs",
+      "level": "beginner"
+    },
+    {
+      "skill": "PostgreSQL",
+      "title": "PostgreSQL Tutorial",
+      "url": "https://www.postgresql.org/docs/current/tutorial.html",
+      "provider": "PostgreSQL",
+      "resource_type": "Docs",
+      "level": "intermediate"
+    },
+    {
+      "skill": "Git",
+      "title": "Pro Git Book",
+      "url": "https://git-scm.com/book/en/v2",
+      "provider": "git-scm.com",
+      "resource_type": "Book",
+      "level": "beginner"
+    },
+    {
+      "skill": "Docker",
+      "title": "Docker Get Started",
+      "url": "https://docs.docker.com/get-started/",
+      "provider": "Docker",
+      "resource_type": "Docs",
+      "level": "intermediate"
+    },
+    {
+      "skill": "Pandas",
+      "title": "Pandas Getting Started Tutorials",
+      "url": "https://pandas.pydata.org/docs/getting_started/intro_tutorials/index.html",
+      "provider": "pandas",
+      "resource_type": "Tutorial",
+      "level": "beginner"
+    },
+    {
+      "skill": "NumPy",
+      "title": "NumPy: Learn",
+      "url": "https://numpy.org/learn/",
+      "provider": "NumPy",
+      "resource_type": "Docs",
+      "level": "beginner"
+    },
+    {
+      "skill": "Machine Learning",
+      "title": "Machine Learning Crash Course",
+      "url": "https://developers.google.com/machine-learning/crash-course",
+      "provider": "Google",
+      "resource_type": "Course",
+      "level": "intermediate"
+    },
+    {
+      "skill": "Scikit-learn",
+      "title": "scikit-learn Tutorials",
+      "url": "https://scikit-learn.org/stable/tutorial/index.html",
+      "provider": "scikit-learn",
+      "resource_type": "Tutorial",
+      "level": "intermediate"
+    },
+    {
+      "skill": "TensorFlow",
+      "title": "TensorFlow Tutorials",
+      "url": "https://www.tensorflow.org/tutorials",
+      "provider": "TensorFlow",
+      "resource_type": "Tutorial",
+      "level": "advanced"
+    },
+    {
+      "skill": "Deep Learning",
+      "title": "PyTorch Tutorials",
+      "url": "https://pytorch.org/tutorials/",
+      "provider": "PyTorch",
+      "resource_type": "Tutorial",
+      "level": "advanced"
+    },
+    {
+      "skill": "Statistics",
+      "title": "Statistics and Probability",
+      "url": "https://www.khanacademy.org/math/statistics-probability",
+      "provider": "Khan Academy",
+      "resource_type": "Course",
+      "level": "beginner"
+    },
+    {
+      "skill": "Power BI",
+      "title": "Power BI training",
+      "url": "https://learn.microsoft.com/en-us/training/powerplatform/power-bi",
+      "provider": "Microsoft Learn",
+      "resource_type": "Course",
+      "level": "beginner"
+    },
+    {
+      "skill": "Software Testing",
+      "title": "pytest: Get Started",
+      "url": "https://docs.pytest.org/en/stable/getting-started.html",
+      "provider": "pytest",
+      "resource_type": "Docs",
+      "level": "intermediate"
+    },
+    {
+      "skill": "Algorithms",
+      "title": "freeCodeCamp Curriculum",
+      "url": "https://www.freecodecamp.org/learn",
+      "provider": "freeCodeCamp",
+      "resource_type": "Course",
+      "level": "beginner"
+    },
+    {
+      "skill": "Agile",
+      "title": "Agile Coach",
+      "url": "https://www.atlassian.com/agile",
+      "provider": "Atlassian",
+      "resource_type": "Tutorial",
+      "level": "beginner"
+    },
+    {
+      "skill": "Figma",
+      "title": "Figma Help Center",
+      "url": "https://help.figma.com/hc/en-us",
+      "provider": "Figma",
+      "resource_type": "Docs",
+      "level": "beginner"
+    },
+    {
+      "skill": "AWS",
+      "title": "AWS Skill Builder & Digital Training",
+      "url": "https://aws.amazon.com/training/digital/",
+      "provider": "Amazon Web Services",
+      "resource_type": "Course",
+      "level": "intermediate"
+    }
+  ],
+  "RESUME_TEMPLATES": [
+    {
+      "slug": "modern",
+      "name": "Modern",
+      "description": "Clean sans-serif layout with an indigo accent and underlined section headings.",
+      "accent_color": "#4f46e5",
+      "font_family": "Helvetica",
+      "is_ats_friendly": false,
+      "sort_order": 0
+    },
+    {
+      "slug": "professional",
+      "name": "Professional",
+      "description": "Classic serif typography with a centred header — suits corporate roles.",
+      "accent_color": "#1f2a44",
+      "font_family": "Times-Roman",
+      "is_ats_friendly": false,
+      "sort_order": 1
+    },
+    {
+      "slug": "minimal",
+      "name": "Minimal",
+      "description": "Lots of white space, grey headings and no decoration.",
+      "accent_color": "#374151",
+      "font_family": "Helvetica",
+      "is_ats_friendly": false,
+      "sort_order": 2
+    },
+    {
+      "slug": "creative",
+      "name": "Creative",
+      "description": "Bold purple header band — good for design and portfolio-driven roles.",
+      "accent_color": "#7c3aed",
+      "font_family": "Helvetica",
+      "is_ats_friendly": false,
+      "sort_order": 3
+    },
+    {
+      "slug": "ats",
+      "name": "ATS-friendly",
+      "description": "Plain black text, standard headings, single column, no colours or graphics — parses reliably in applicant tracking systems.",
+      "accent_color": "#000000",
+      "font_family": "Helvetica",
+      "is_ats_friendly": true,
+      "sort_order": 4
+    }
+  ]
+}
