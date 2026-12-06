@@ -1,5 +1,5 @@
 /* CareerAI — interactive mock interview chat.
- * Talks to Flask:  POST /interview/<id>/answer  {question_id, answer}
+ * Talks to the server:  POST /interview/<id>/answer  {question_id, answer}
  * All AI calls happen on the server; no API key ever reaches the browser. */
 (function () {
   "use strict";

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  // CSRF token for fetch() requests (Flask-WTF reads the X-CSRFToken header)
+  // CSRF token for fetch() requests (the server reads the X-CSRFToken header)
   const meta = document.querySelector('meta[name="csrf-token"]');
   window.CareerAI = {
     csrfToken: meta ? meta.content : "",
@@ -123,6 +123,14 @@
       setTimeout(function () {
         if (window.bootstrap) bootstrap.Alert.getOrCreateInstance(el).close();
       }, 5000);
+    });
+
+    // Tables that scroll sideways (narrow screens) must be reachable and scrollable with the keyboard
+    document.querySelectorAll(".table-responsive").forEach(function (box) {
+      box.setAttribute("tabindex", "0");
+      box.setAttribute("role", "region");
+      const head = box.closest(".card") && box.closest(".card").querySelector(".card-header");
+      box.setAttribute("aria-label", head ? head.textContent.trim() + " (table)" : "Table");
     });
 
     // Fill an input from a suggestion chip  <button data-fill="#id" data-value="...">

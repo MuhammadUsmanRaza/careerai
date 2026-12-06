@@ -65,7 +65,7 @@
 .builder-steps { display: flex; flex-wrap: wrap; gap: .35rem; }
 .builder-steps .nav-link { border-radius: 999px; font-size: .82rem; font-weight: 600; padding: .38rem .9rem; color: var(--ink-2); background: var(--sunken); border: 1px solid transparent; }
 .builder-steps .nav-link:hover { color: var(--ink); border-color: var(--line-strong); }
-.builder-steps .nav-link.active { background: var(--ink); color: #fefcf9; }
+.builder-steps .nav-link.active { background: var(--grad-strong); color: #fff; }
 .entry-card { border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem; margin-bottom: .9rem; background: var(--bg); }
 .ai-suggestion { border: 1px solid #bfe3d0; background: var(--surface); border-radius: 12px; padding: .8rem; margin-top: .5rem; }
 .ai-suggestion pre { white-space: pre-wrap; font-family: inherit; font-size: .9rem; margin: 0 0 .5rem; }

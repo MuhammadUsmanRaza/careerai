@@ -1,7 +1,7 @@
 /* CareerAI — Resume Builder editor.
  * Holds the resume as one JS object (same shape the server validates), keeps the
- * form and live preview in sync, autosaves to Flask and calls the AI assistant.
- * All AI requests go to Flask; the Gemini key never reaches the browser. */
+ * form and live preview in sync, autosaves to the server and calls the AI assistant.
+ * All AI requests go to the server; the AI key never reaches the browser. */
 (function () {
   "use strict";
   const cfg = JSON.parse(document.getElementById("builderData").textContent);
