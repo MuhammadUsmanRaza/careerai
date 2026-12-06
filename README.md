@@ -2,14 +2,14 @@
 
 ### AI-Powered Career Guidance, Resume Analysis & Mock Interview Platform
 
-CareerAI is a Flask + MySQL web application that helps students and job seekers prepare for employment
-using Google Gemini. Students can build professional resumes with an AI writing assistant and download them as PDF,
+CareerAI is a Node.js (Express) + MySQL web application that helps students and job seekers prepare for employment
+using Google Gemini or OpenAI. Students can build professional resumes with an AI writing assistant and download them as PDF,
 analyse their resumes, practise interactive mock interviews with
 per-answer feedback, receive personalised career recommendations, see transparent skill-based job
 matches, analyse skill gaps and follow learning roadmaps with progress tracking. Administrators manage
 job listings, skills, students and view platform statistics.
 
-> Web Technologies semester project · Flask · MySQL · Bootstrap 5 · Chart.js · Google Gemini
+> Web Technologies semester project · Node.js · Express · MySQL · Bootstrap 5 · Chart.js · Google Gemini / OpenAI
 
 ---
 
@@ -19,7 +19,7 @@ job listings, skills, students and view platform statistics.
 3. [Project structure](#project-structure)
 4. [Installation](#installation)
 5. [Database setup (MySQL)](#database-setup-mysql)
-6. [Gemini API configuration](#gemini-api-configuration)
+6. [AI configuration (Gemini or OpenAI)](#ai-configuration-gemini-or-openai)
 7. [Running the application](#running-the-application)
 8. [Running the tests](#running-the-tests)
 9. [Design](#design)
@@ -36,7 +36,7 @@ job listings, skills, students and view platform statistics.
 |---|--------|--------------|
 | 1 | **Authentication** | Registration, login, logout, hashed passwords, sessions, student/admin roles, duplicate-email prevention, account deactivation |
 | 2 | **Student dashboard** | Profile completion %, latest resume score, interviews completed, average interview score, recommended jobs and careers, skill suggestions, recent activity, 4 Chart.js charts |
-| 3 | **AI Resume Analyzer** | PDF/DOCX upload (type, signature and size validated), text extraction, Gemini analysis → score /100, six section scores, strengths, weaknesses, missing skills, improvements, recommended roles; import detected skills into profile |
+| 3 | **AI Resume Analyzer** | PDF/DOCX upload (type, signature and size validated), text extraction, AI analysis → score /100, six section scores, strengths, weaknesses, missing skills, improvements, recommended roles; import detected skills into profile |
 | 4 | **AI Mock Interview** | Choose role + Easy/Medium/Hard + 3/5/8 questions → chat interface; each answer scored on 5 criteria with feedback; next question generated with conversation context; final report (score, strengths, weaknesses, areas to improve, study topics, summary); full history and review |
 | 5 | **AI Career Guidance** | Uses education, skills, interests, goal, resume and interview results to recommend careers with reasons, required skills (have/missing), and resources |
 | 6 | **Smart Job Recommendations** | Search by title, filter by location and type, transparent weighted match %, missing skills, external links. Sample listings are clearly labelled |
@@ -50,96 +50,94 @@ job listings, skills, students and view platform statistics.
 | Layer | Technology |
 |-------|------------|
 | Frontend | HTML5, CSS3, JavaScript (ES2017), Bootstrap 5.3.3, Bootstrap Icons 1.11.3, Chart.js 4.4.1 |
-| Backend | Python 3.11–3.13, Flask 3.1, Blueprints, Flask-Login, Flask-WTF (CSRF) |
-| Database | MySQL 8, Flask-SQLAlchemy 3.1 / SQLAlchemy 2.1, PyMySQL |
-| AI | Google Gemini via the official `google-genai` SDK |
-| Files | pdfplumber (PDF), python-docx (DOCX), ReportLab (PDF generation) |
-| Testing | pytest |
+| Backend | Node.js 20+, Express 5, Nunjucks templates, cookie-session, Multer (uploads) |
+| Database | MySQL 8 / MariaDB, Sequelize 6 ORM, mysql2 driver |
+| AI | Google Gemini (`@google/genai` SDK) or OpenAI (`openai` SDK), chosen with `AI_PROVIDER` |
+| Files | pdf.js (`pdfjs-dist`, PDF text), mammoth (DOCX text), PDFKit (PDF generation) |
+| Testing | Node's built-in test runner (`node:test`) + Supertest, SQLite in memory |
 
-Exact versions are pinned in [requirements.txt](requirements.txt).
+Exact versions are pinned in [package.json](package.json) and `package-lock.json`.
 
 ## Project structure
 
 ```
 CareerAI/
-├── app.py                  # entry point (python app.py)
-├── config.py               # configuration classes, reads .env
-├── extensions.py           # db, login_manager, csrf instances
-├── requirements.txt
+├── server.js               # entry point (npm start)
+├── package.json            # dependencies and npm scripts
 ├── .env.example            # copy to .env
-├── pytest.ini
 ├── database/
-│   └── careerai.sql        # MySQL schema + demo data (generated from the models)
+│   └── careerai.sql        # MySQL schema + demo data
 ├── scripts/
-│   └── generate_sql.py     # regenerates database/careerai.sql
-├── app/
-│   ├── __init__.py         # application factory, error handlers, security headers
-│   ├── cli.py              # flask init-db / seed-db / create-admin
-│   ├── decorators.py       # admin_required, student_required, ownership helper
-│   ├── forms.py            # all Flask-WTF forms
-│   ├── seed_data.py        # skills, sample jobs, learning resources
-│   ├── auth/               # register, login, logout
-│   ├── dashboard/          # landing page, dashboard, profile & skills
-│   ├── resume/             # upload, analyse, results, download, delete
-│   ├── builder/            # Resume Builder: templates, editor, AI assistant, PDF, analysis link
-│   ├── interview/          # setup, chat, answer API, results, history
-│   ├── career/             # career guidance, learning roadmaps
-│   ├── jobs/               # job matches, job detail, skill gap analyzer
-│   ├── admin/              # statistics, students, activity, jobs, skills
-│   ├── services/
-│   │   ├── ai_service.py              # ALL Gemini calls (prompts, JSON validation, errors, limits)
-│   │   ├── resume_service.py          # upload validation, storage, text extraction
-│   │   ├── resume_builder_service.py  # builder validation, (de)serialisation, profile prefill
-│   │   ├── pdf_service.py             # ReportLab PDF generation for the 5 templates
-│   │   └── recommendation_service.py  # skill matching algorithm, resources
-│   ├── models/__init__.py  # 17 SQLAlchemy models
-│   ├── templates/          # Jinja2 templates (base.html shared layout)
-│   └── static/             # css/ (style, resume-preview), js/ (main, interview, charts, builder), images/
+│   └── cli.js              # npm run init-db / seed-db / create-admin
+├── src/
+│   ├── app.js              # application factory: sessions, CSRF, CSP, routes, error pages
+│   ├── config.js           # configuration, reads .env
+│   ├── models.js           # 17 Sequelize models (same tables as database/careerai.sql)
+│   ├── forms.js            # all forms and their server-side validation rules
+│   ├── seed.js / seedData.json   # skills, sample jobs, learning resources, resume templates
+│   ├── lib/
+│   │   ├── router.js       # named routes + url_for(), login/student/admin guards, ownership check
+│   │   ├── session.js      # flash messages, CSRF tokens, login/logout
+│   │   ├── forms.js        # small form library (fields, validators, HTML rendering)
+│   │   ├── templating.js   # Nunjucks environment and filters
+│   │   ├── passwords.js    # scrypt password hashing
+│   │   └── http.js         # HTTP errors, safe redirects
+│   ├── routes/
+│   │   ├── auth.js         # register, login (with throttling), logout
+│   │   ├── dashboard.js    # landing page, dashboard, profile & skills
+│   │   ├── resume.js       # upload, analyse, results, download, delete
+│   │   ├── builder.js      # Resume Builder: templates, editor, AI assistant, PDF, analysis link
+│   │   ├── interview.js    # setup, chat, answer API, results, history
+│   │   ├── career.js       # career guidance, learning roadmaps
+│   │   ├── jobs.js         # job matches, job detail, skill gap analyzer
+│   │   └── admin.js        # statistics, students, activity, jobs, skills
+│   └── services/
+│       ├── ai.js               # ALL AI calls, Gemini or OpenAI (prompts, JSON validation, errors, limits)
+│       ├── resumeFiles.js      # upload validation, storage, text extraction
+│       ├── builder.js          # builder validation, (de)serialisation, profile prefill
+│       ├── pdf.js              # PDFKit generation for the 5 templates
+│       └── recommendation.js   # skill matching algorithm, resources
+├── views/                  # Nunjucks templates (base.html shared layout)
+├── public/                 # css/, js/ (main, interview, charts, builder, motion), images/, vendor/
 ├── uploads/resumes/        # private resume storage (not web-accessible)
 ├── uploads/generated/      # private Resume Builder PDFs (not web-accessible)
-├── tests/                  # 176 pytest tests
+├── tests/                  # automated tests (node --test)
 └── docs/                   # documentation, diagrams, test report, presentation outline
 ```
 
 ## Installation
 
-**Prerequisites:** Python 3.11+ (tested on 3.13.7), MySQL Server 8.0+, a Google Gemini API key.
+**Prerequisites:** Node.js 20 or newer (tested on 20.20), MySQL Server 8.0+ or MariaDB, a Google Gemini or OpenAI API key.
 
 ```bash
 # 1. Get the code and enter the folder
 cd CareerAI
 
-# 2. Create and activate a virtual environment
-python -m venv venv
-# Windows (PowerShell):
-venv\Scripts\Activate.ps1
-# macOS / Linux:
-source venv/bin/activate
+# 2. Install dependencies
+npm install
 
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. Create your configuration
+# 3. Create your configuration
 copy .env.example .env      # Windows
 cp .env.example .env        # macOS / Linux
 ```
 
-Edit `.env` and set at least `SECRET_KEY`, `MYSQL_PASSWORD`, `GEMINI_API_KEY`, `ADMIN_EMAIL` and
+Edit `.env` and set at least `SECRET_KEY`, `MYSQL_PASSWORD`, the AI key (`GEMINI_API_KEY` or `OPENAI_API_KEY`), `ADMIN_EMAIL` and
 `ADMIN_PASSWORD`. Generate a secret key with:
 
 ```bash
-python -c "import secrets; print(secrets.token_hex(32))"
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 ## Database setup (MySQL)
 
 Make sure the MySQL server is running and the credentials in `.env` are correct. Choose **one** option:
 
-**Option A — Flask CLI (recommended).** Creates the `careerai_db` database if missing, all tables, and demo data:
+**Option A — npm script (recommended).** Creates the `careerai_db` database if missing (when the MySQL user is
+allowed to), all tables, and demo data. It never changes or drops existing tables, so it is safe to run again:
 
 ```bash
-flask --app app init-db
-flask --app app create-admin      # uses ADMIN_EMAIL / ADMIN_PASSWORD from .env
+npm run init-db
+npm run create-admin      # uses ADMIN_EMAIL / ADMIN_PASSWORD from .env, or asks for them
 ```
 
 **Option B — SQL script.** Import the schema and demo data with the MySQL client or MySQL Workbench
@@ -147,13 +145,12 @@ flask --app app create-admin      # uses ADMIN_EMAIL / ADMIN_PASSWORD from .env
 
 ```bash
 mysql -u root -p < database/careerai.sql
-flask --app app create-admin
+npm run create-admin
 ```
 
-> `database/careerai.sql` drops and recreates the CareerAI tables. It is generated from the models with
-> `python scripts/generate_sql.py`, so it always matches the code.
+> `database/careerai.sql` drops and recreates the CareerAI tables.
 
-Other commands: `flask --app app seed-db` (re-insert demo data; safe to run repeatedly).
+Other commands: `npm run seed-db` (re-insert demo data; safe to run repeatedly).
 
 The database contains 17 tables: the 12 core tables (`users`, `resumes`, `resume_analyses`, `skills`,
 `user_skills`, `jobs`, `job_skills`, `interviews`, `interview_questions`, `interview_answers`,
@@ -162,48 +159,60 @@ and per-step progress), and the Resume Builder tables `resume_templates`, `gener
 `resume_sections`. See [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md)
 for the ER diagram.
 
-## Gemini API configuration
+## AI configuration (Gemini or OpenAI)
 
-1. Create a free API key at <https://aistudio.google.com/apikey>.
+Both providers use the same prompts, JSON validation and error handling. Choose one with `AI_PROVIDER`.
+
+**OpenAI** (`AI_PROVIDER=openai`): create a key at <https://platform.openai.com/api-keys> and set
+`OPENAI_API_KEY=...`. Optional: `OPENAI_MODEL` (default `gpt-5.4-mini`, fast and low-cost) and `OPENAI_TIMEOUT`
+(default 60 seconds). Requests use OpenAI's JSON mode.
+
+**Google Gemini** (`AI_PROVIDER=gemini`, the default):
+
+1. Create a free API key at <https://aistudio.google.com/apikey>. The free tier allows only about 20 requests per
+   model per day, which a single demo can use up.
 2. Put it in `.env`: `GEMINI_API_KEY=...`
 3. Optional settings:
-   * `GEMINI_MODEL` (default `gemini-2.5-flash`). Any current Gemini text model that supports JSON output works.
+   * `GEMINI_MODEL` (default `gemini-3.8-flash`). Any current Gemini text model that supports JSON output works
+     (`gemini-2.5-flash` is being retired: from 1 December 2026 its requests are redirected to `gemini-3.5-flash-lite`).
    * `GEMINI_TIMEOUT`: seconds before a request is abandoned (default 60).
    * `AI_REQUESTS_PER_10_MIN`: per-user AI request limit (default 30).
 
-The key is read only on the server, in `app/services/ai_service.py`. It is never sent to the browser.
-If the key is missing or Gemini is unavailable, users see a clear error message and a retry option.
+The key is read only on the server, in `src/services/ai.js`. It is never sent to the browser.
+If the key is missing or the AI provider is unavailable, users see a clear error message and a retry option.
 CareerAI never shows invented results.
 
 ## Running the application
 
 ```bash
-python app.py
-# or
-flask --app app run --debug
+npm start
+# or, restarting automatically when files change:
+npm run dev
 ```
 
 Open <http://127.0.0.1:5000>. Register a student account, or log in with the admin account you created.
+`HOST` and `PORT` in `.env` change the address.
 
 ## Running the tests
 
 ```bash
-pytest
+npm test
 ```
 
-The tests use an in-memory SQLite database and replace Gemini calls with deterministic fakes, so they
-need neither MySQL nor an API key. Latest result: **176 passed**. See [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+The tests use an in-memory SQLite database and replace AI calls with a local fake, so they
+need neither MySQL nor an API key. See [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
 ## Design
 
-CareerAI uses an **"Ink & Ivory"** design: warm ivory surfaces, deep ink-navy text, a single emerald accent,
-*Instrument Serif* headings and *Geist* body text. It was designed in Claude Design and implemented in
-`app/static/css/style.css`. All text meets WCAG AA contrast, and an axe-core scan reports no serious or critical
-accessibility issues on any page. See [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md) §10.
+CareerAI uses a dark **"Obsidian"** design: near-black surfaces, soft white text, a violet-to-blue gradient
+accent, *Instrument Serif* headings and *Geist* body text, with subtle motion that is switched off when the
+operating system asks for reduced motion. It is implemented in `public/css/style.css`, `premium.css` and
+`motion.css`. An axe-core scan of every page (desktop and mobile) reports no colour-contrast or other
+accessibility violations. See [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md).
 
-**Works offline.** Bootstrap, Bootstrap Icons, Chart.js and both fonts are bundled in `app/static/vendor/`
+**Works offline.** Bootstrap, Bootstrap Icons, Chart.js and both fonts are bundled in `public/vendor/`
 (checked against their official SRI/npm checksums), so the interface looks and works the same without
-internet, for example in a classroom demo. Only the Gemini AI features need a connection.
+internet, for example in a classroom demo. Only the AI features need a connection.
 
 ## Using CareerAI
 
@@ -222,23 +231,22 @@ internet, for example in a classroom demo. Only the Gemini AI features need a co
 
 ## Security measures
 
-* Passwords hashed with Werkzeug (scrypt); plain passwords are never stored.
+* Passwords hashed with scrypt (Node's `crypto`); plain passwords are never stored. The hash format is the same as the earlier Python version, so existing accounts keep working.
 * CSRF protection on every form and on JSON requests (`X-CSRFToken` header).
-* SQLAlchemy ORM with parameterised queries, so no string-built SQL.
+* Sequelize ORM with parameterised queries, so no string-built SQL.
 * `HttpOnly` + `SameSite=Lax` session cookies (`Secure` when `SESSION_COOKIE_SECURE=true` or in production), strong session protection.
-* Role decorators (`admin_required`, `student_required`). Every user-owned record is checked for ownership, and other users' records return 404.
-* Uploads: extension whitelist, magic-byte signature check, 5 MB limit, random stored filenames, storage outside `static/`, owner-only download.
-* Resume Builder: every field is validated server-side (lengths, email, `http(s)` URLs only, `YYYY-MM` dates, enumerations, max 25 entries per section). Text is escaped in the preview and the PDF. PDFs are stored under random names outside `static/` and are only downloadable by their owner.
+* Role guards (`adminRequired`, `studentRequired`). Every user-owned record is checked for ownership, and other users' records return 404.
+* Uploads: extension whitelist, magic-byte signature check, 5 MB limit, random stored filenames, storage outside `public/`, owner-only download.
+* Resume Builder: every field is validated server-side (lengths, email, `http(s)` URLs only, `YYYY-MM` dates, enumerations, max 25 entries per section). Text is escaped in the preview and the PDF. PDFs are stored under random names outside `public/` and are only downloadable by their owner.
 * Content-Security-Policy with a per-request nonce: only CareerAI's own bundled scripts can run, so injected HTML cannot execute script (verified in Chrome).
-* Prompt-injection hardening: user text sent to Gemini is wrapped in data delimiters it cannot close.
+* Prompt-injection hardening: user text sent to the AI is wrapped in data delimiters it cannot close.
 * Login throttling: 5 failed attempts per email + IP lock that combination for 15 minutes (configurable).
 * Changing your password signs the account out on every other device (sessions and remember-me cookies carry a fingerprint of the password hash); deactivated accounts are signed out on their next request.
 * Open-redirect protection on `?next=` and on Referer-based redirects; logout is POST-only.
 * Expired sessions return JSON 401 to the chat/editor APIs, so users see "session expired", not a broken page.
-* `FLASK_ENV=production` refuses to start without a `SECRET_KEY`.
+* `NODE_ENV=production` refuses to start without a `SECRET_KEY` and marks cookies `Secure`.
 * Security headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
 * Secrets are only read from environment variables (`.env` is git-ignored).
-* Prompt-injection mitigation: user text is wrapped in delimiters and the model is told to treat it as data.
 * Per-user AI rate limiting, request timeouts, and friendly error pages (400/403/404/413/500).
 
 ## Honest limitations
@@ -257,8 +265,8 @@ internet, for example in a classroom demo. Only the Gemini AI features need a co
   and any number in a suggestion that the user did not write is flagged for checking.
 * AI feedback is guidance from a language model and can be imperfect.
 * The AI rate limiter and the login throttle are in-process memory. It resets on restart and isn't shared between multiple server processes.
-* During development the automated tests ran against SQLite, not a live MySQL server, and no real Gemini
-  API calls were made (no key was available). See the test report for exactly what was and was not verified.
+* The automated tests run on SQLite. The Node.js server was also checked page by page against a live MariaDB
+  server and real OpenAI, but not against MySQL 8 itself. See the test report for exactly what was and was not verified.
 
 ## Further documentation
 
