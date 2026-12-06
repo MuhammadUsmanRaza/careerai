@@ -1,0 +1,144 @@
+{% extends "layout_app.html" %}
+{% from "partials/_macros.html" import score_ring, bullet_list, score_bar %}
+{% block title %}Resume Analysis{% endblock %}
+{% block page_title %}Resume Analysis{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="text-break">{{ resume.original_filename }}</h1>
+    <p>Uploaded {{ resume.uploaded_at|datetime }} · {{ resume.word_count }} words{% if resume.target_role %} · Target: <strong>{{ resume.target_role }}</strong>{% endif %}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if built %}
+      <a href="{{ url_for('builder.edit', resume_id=built.id) }}" class="btn btn-soft"><i class="bi bi-pencil-square me-1"></i>Edit in Resume Builder</a>
+    {% endif %}
+    <a href="{{ url_for('resume.download', resume_id=resume.id) }}" class="btn btn-light"><i class="bi bi-download me-1"></i>Download</a>
+    <form method="post" action="{{ url_for('resume.analyze', resume_id=resume.id) }}" data-loading="Re-analysing your resume with {{ ai_provider() }}…">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary"><i class="bi bi-arrow-repeat me-1"></i>{{ 'Re-analyse' if analysis else 'Retry analysis' }}</button>
+    </form>
+  </div>
+</div>
+
+{% if not analysis %}
+  <div class="card"><div class="card-body empty-state">
+    <i class="bi bi-exclamation-circle text-warning"></i>
+    <h2 class="h5 text-dark">This resume has not been analysed yet</h2>
+    <p>The AI service could not complete the analysis. Your file and extracted text are saved — click <strong>Retry analysis</strong> above.</p>
+  </div></div>
+{% else %}
+{% if built %}
+<div class="alert alert-light border d-flex flex-wrap align-items-center gap-2 mb-4">
+  <i class="bi bi-file-earmark-richtext text-purple"></i>
+  <div class="flex-grow-1">This analysis is for “{{ built.title }}”, built with the Resume Builder. Apply the improvements below in the
+    editor; the suggestions are also shown there next to your form.</div>
+  <a href="{{ url_for('builder.edit', resume_id=built.id) }}" class="btn btn-primary btn-sm">Update my resume</a>
+</div>
+{% endif %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="card h-100"><div class="card-body text-center p-4">
+      <div class="small-caps mb-3">Overall score</div>
+      {{ score_ring(analysis.overall_score) }}
+      <p class="mt-3 mb-0 text-muted small">{{ analysis.summary }}</p>
+      <div class="small text-muted mt-3"><i class="bi bi-cpu me-1"></i>Analysed {{ analysis.created_at|datetime }} · {{ analysis.model_name }}</div>
+    </div></div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-bar-chart me-2 text-primary"></i>Section scores</div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-6">
+            {% for key, value in (analysis.section_scores or {}).items() %}
+              {{ score_bar(key|capitalize, value) }}
+            {% endfor %}
+          </div>
+          <div class="col-md-6">
+            {% if analysis.section_scores %}
+            <div style="height:240px"><canvas id="sectionChart" aria-label="Section score radar chart"></canvas></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card h-100"><div class="card-header"><i class="bi bi-hand-thumbs-up me-2 text-success"></i>Strengths</div>
+      <div class="card-body">{{ bullet_list(analysis.strengths, 'good') }}</div></div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100"><div class="card-header"><i class="bi bi-exclamation-triangle me-2 text-danger"></i>Weaknesses</div>
+      <div class="card-body">{{ bullet_list(analysis.weaknesses, 'bad') }}</div></div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-header"><i class="bi bi-lightbulb me-2 text-warning"></i>Suggested improvements</div>
+      <div class="card-body">{{ bullet_list(analysis.improvements, 'tip') }}</div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-4"><div class="card-header"><i class="bi bi-puzzle me-2 text-danger"></i>Missing skills</div>
+      <div class="card-body">
+        {% for s in analysis.missing_skills or [] %}<span class="chip chip-danger">{{ s }}</span>{% else %}<p class="small text-muted mb-0">None reported.</p>{% endfor %}
+        {% if analysis.missing_skills %}
+          <div class="mt-2"><a class="btn btn-soft btn-sm" href="{{ url_for('career.roadmaps', role=(resume.target_role or (analysis.recommended_roles[0].title if analysis.recommended_roles else '')), skills=analysis.missing_skills|join(', ')) }}">
+            <i class="bi bi-signpost-split me-1"></i>Create a roadmap for these</a></div>
+        {% endif %}
+      </div></div>
+    <div class="card"><div class="card-header"><i class="bi bi-tags me-2 text-purple"></i>Skills detected in your resume</div>
+      <div class="card-body">
+        {% for s in analysis.detected_skills or [] %}<span class="chip chip-purple">{{ s }}</span>{% else %}<p class="small text-muted mb-0">None detected.</p>{% endfor %}
+        {% if new_skills %}
+          <form method="post" action="{{ url_for('resume.import_skills', resume_id=resume.id) }}" class="mt-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-soft btn-sm"><i class="bi bi-plus-circle me-1"></i>Add {{ new_skills|length }} new skill(s) to my profile</button>
+          </form>
+        {% endif %}
+      </div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><i class="bi bi-briefcase me-2 text-primary"></i>Recommended job roles</div>
+  <div class="card-body">
+    <div class="row g-3">
+      {% for role in analysis.recommended_roles or [] %}
+      <div class="col-md-6 col-xl-4">
+        <div class="border rounded-4 p-3 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h2 class="h6 mb-0">{{ role.title }}</h2>
+            {% if role.fit_score %}<span class="badge bg-{{ role.fit_score|score_class }}">{{ role.fit_score }}% fit</span>{% endif %}
+          </div>
+          <p class="small text-muted">{{ role.reason }}</p>
+          <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-soft" href="{{ url_for('interview.setup', role=role.title) }}">Practise interview</a>
+            <a class="btn btn-sm btn-light" href="{{ url_for('jobs.index', q=role.title.split(' ')|last) }}">Find jobs</a>
+          </div>
+        </div>
+      </div>
+      {% else %}<p class="small text-muted mb-0">No roles suggested.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="sectionData">{{ (analysis.section_scores or {})|tojson }}</script>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if analysis and analysis.section_scores %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script nonce="{{ csp_nonce() }}">
+  (function () {
+    const d = JSON.parse(document.getElementById("sectionData").textContent);
+    const labels = Object.keys(d).map(k => k.charAt(0).toUpperCase() + k.slice(1));
+    CareerCharts.radar("sectionChart", labels, Object.values(d), "Section score");
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,232 @@
+{% extends "layout_app.html" %}
+{% block title %}Edit · {{ resume.title }}{% endblock %}
+{% block page_title %}Resume Builder{% endblock %}
+{% block head %}<link href="{{ url_for('static', filename='css/resume-preview.css') }}" rel="stylesheet">{% endblock %}
+
+
+
+{% block content %}
+{% macro ai_buttons(field) -%}
+  <div class="d-flex flex-wrap gap-1 mt-1">
+    <button type="button" class="btn btn-soft btn-sm" data-ai="{{ field }}" data-mode="improve"><i class="bi bi-stars me-1"></i>Improve wording</button>
+    <button type="button" class="btn btn-light btn-sm" data-ai="{{ field }}" data-mode="grammar"><i class="bi bi-spellcheck me-1"></i>Fix grammar</button>
+  </div>
+{%- endmacro %}
+<div class="page-header">
+  <div class="min-w-0">
+    <h1 class="text-truncate" id="pageTitle">{{ resume.title }}</h1>
+    <p><span class="save-status text-success" id="saveStatus"><i class="bi bi-check-circle me-1"></i>All changes saved</span></p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('builder.index') }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>My resumes</a>
+    <button type="button" class="btn btn-light" id="saveBtn"><i class="bi bi-floppy me-1"></i>Save</button>
+    <form method="post" action="{{ url_for('builder.analyze', resume_id=resume.id) }}" data-save-first data-busy-message="Generating the PDF and analysing it with {{ ai_provider() }}…">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-soft"><i class="bi bi-clipboard-data me-1"></i>Analyse with AI</button>
+    </form>
+    <form method="post" action="{{ url_for('builder.generate_pdf', resume_id=resume.id) }}" data-save-first>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="download" value="1">
+      <button class="btn btn-primary"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</button>
+    </form>
+  </div>
+</div>
+
+<div class="alert alert-danger d-none" id="saveErrors" role="alert"></div>
+
+<div class="row g-4">
+  <!-- ====================== FORM ====================== -->
+  <div class="col-xl-6">
+    <div class="card">
+      <div class="card-header">
+        <nav class="builder-steps" id="stepNav" aria-label="Resume steps">
+          {% for label in ['Template', 'Personal', 'Education', 'Experience', 'Skills', 'Projects', 'Certifications', 'Finish'] %}
+            <button type="button" class="nav-link {{ 'active' if loop.first }}" data-step="{{ loop.index0 }}">{{ loop.index }}. {{ label }}</button>
+          {% endfor %}
+        </nav>
+      </div>
+      <div class="card-body">
+
+        <!-- 1 Template -->
+        <section class="step" data-step="0">
+          <h2 class="h5 mb-3">Template & basics</h2>
+          <div class="row g-2 mb-3">
+            {% for t in templates %}
+            <div class="col-sm-6">
+              <input type="radio" class="btn-check" name="template" id="t-{{ t.slug }}" value="{{ t.slug }}">
+              <label class="btn btn-light w-100 text-start p-3 h-100" for="t-{{ t.slug }}">
+                <span class="d-inline-block rounded-circle me-1 align-middle" style="width:12px;height:12px;background:{{ t.accent_color }}"></span>
+                <strong>{{ t.name }}</strong>{% if t.is_ats_friendly %} <span class="badge bg-success">ATS</span>{% endif %}
+                <div class="small text-muted fw-normal mt-1">{{ t.description }}</div>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="f-title">Resume name *</label>
+              <input class="form-control" id="f-title" data-path="title" maxlength="120" required></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="f-role">Target role / headline</label>
+              <input class="form-control" id="f-role" data-path="target_role" maxlength="120" placeholder="e.g. Junior Python Developer"></div>
+          </div>
+        </section>
+
+        <!-- 2 Personal -->
+        <section class="step d-none" data-step="1">
+          <h2 class="h5 mb-3">Personal information</h2>
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label" for="p-name">Full name *</label>
+              <input class="form-control" id="p-name" data-path="personal.full_name" maxlength="120" required></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="p-email">Email</label>
+              <input type="email" class="form-control" id="p-email" data-path="personal.email" maxlength="255"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="p-phone">Phone</label>
+              <input class="form-control" id="p-phone" data-path="personal.phone" maxlength="40"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="p-address">Address / city</label>
+              <input class="form-control" id="p-address" data-path="personal.address" maxlength="200"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="p-li">LinkedIn URL</label>
+              <input type="url" class="form-control" id="p-li" data-path="personal.linkedin_url" maxlength="255" placeholder="https://linkedin.com/in/…"></div>
+            <div class="col-md-6 mb-3"><label class="form-label" for="p-port">Portfolio / GitHub URL</label>
+              <input type="url" class="form-control" id="p-port" data-path="personal.portfolio_url" maxlength="255" placeholder="https://…"></div>
+            <div class="col-12 mb-3 ai-field"><label class="form-label" for="p-summary">Professional summary</label>
+              <textarea class="form-control" id="p-summary" rows="4" data-path="personal.summary" maxlength="2000"
+                        placeholder="2–4 sentences about who you are, your strongest skills and what you are looking for."></textarea>
+              {{ ai_buttons('summary') }}</div>
+          </div>
+        </section>
+
+        <!-- 3–7 Repeating sections -->
+        {% for step, key, label, icon in [[2, 'education', 'Education', 'mortarboard'], [3, 'experience', 'Work experience', 'briefcase'],
+                                          [4, 'skills', 'Skills', 'tags'], [5, 'projects', 'Projects', 'kanban'],
+                                          [6, 'certifications', 'Certifications', 'patch-check']] %}
+        <section class="step d-none" data-step="{{ step }}">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h2 class="h5 mb-0"><i class="bi bi-{{ icon }} me-2 text-purple"></i>{{ label }}</h2>
+            <div class="d-flex gap-2">
+              {% if key == 'skills' %}<button type="button" class="btn btn-soft btn-sm" id="suggestSkillsBtn"><i class="bi bi-stars me-1"></i>Suggest skills from my resume</button>{% endif %}
+              <button type="button" class="btn btn-primary btn-sm" data-add="{{ key }}"><i class="bi bi-plus-lg me-1"></i>Add</button>
+            </div>
+          </div>
+          {% if key == 'skills' %}
+            <div id="skillSuggestions" class="mb-3"></div>
+            <p class="small text-muted">Group skills as technical, soft or languages. Suggestions only include skills your own resume text demonstrates.</p>
+          {% endif %}
+          {% if key == 'experience' %}<p class="small text-muted">Write one responsibility or achievement per line — each line becomes a bullet.</p>{% endif %}
+          <div data-list="{{ key }}"></div>
+          <p class="small text-muted mb-0 d-none" data-empty="{{ key }}">Nothing added yet — click <strong>Add</strong>. Empty sections are left out of the resume.</p>
+        </section>
+        {% endfor %}
+
+        <!-- 8 Finish -->
+        <section class="step d-none" data-step="7">
+          <h2 class="h5 mb-3">Finish</h2>
+          <ul class="list-check info mb-3" id="finishChecklist"></ul>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary" data-submit="pdf"><i class="bi bi-file-earmark-pdf me-1"></i>Save & download PDF</button>
+            <button type="button" class="btn btn-soft" data-submit="analyze"><i class="bi bi-clipboard-data me-1"></i>Analyse with AI Resume Analyzer</button>
+          </div>
+          <p class="small text-muted mt-3 mb-0">The analysis uses the generated PDF, exactly as an employer would receive it.
+            Its suggestions appear below so you can update your resume.</p>
+        </section>
+
+        <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+          <button type="button" class="btn btn-light" id="prevBtn"><i class="bi bi-arrow-left me-1"></i>Back</button>
+          <button type="button" class="btn btn-primary" id="nextBtn">Next<i class="bi bi-arrow-right ms-1"></i></button>
+        </div>
+      </div>
+    </div>
+
+    {% if analysis %}
+    <div class="card mt-4" id="feedback">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clipboard-data me-2 text-purple"></i>AI feedback from your last analysis</span>
+        <span class="badge bg-{{ analysis.overall_score|score_class }}">{{ analysis.overall_score }}/100</span>
+      </div>
+      <div class="card-body">
+        <p class="small text-muted">Analysed {{ analysis.created_at|datetime }}. Edit the form to apply these suggestions, then analyse again to compare.</p>
+        <h3 class="small-caps">Suggested improvements</h3>
+        <ul class="list-check tip small">{% for i in analysis.improvements or [] %}<li>{{ i }}</li>{% endfor %}</ul>
+        {% if analysis.weaknesses %}<h3 class="small-caps">Weaknesses</h3>
+        <ul class="list-check bad small">{% for i in analysis.weaknesses %}<li>{{ i }}</li>{% endfor %}</ul>{% endif %}
+        {% if analysis.missing_skills %}<h3 class="small-caps">Skills employers may expect</h3>
+          <p class="small text-muted mb-1">Only add a skill if you genuinely have it.</p>
+          {% for s in analysis.missing_skills %}<span class="chip chip-warning">{{ s }}</span>{% endfor %}{% endif %}
+        <div class="mt-2"><a href="{{ url_for('resume.view', resume_id=resume.analysis_resume_id) }}" class="small">Full analysis report →</a></div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ====================== PREVIEW ====================== -->
+  <div class="col-xl-6">
+    <div class="position-sticky" style="top: 90px">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="small-caps"><i class="bi bi-eye me-1"></i>Live preview</span>
+        <span class="small text-muted">The PDF uses the same template styling.</span>
+      </div>
+      <div class="preview-wrap" tabindex="0" role="region" aria-label="Live resume preview"><div class="resume-paper" id="preview" aria-live="polite"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ====================== ENTRY TEMPLATES ====================== -->
+<template id="entry-education">
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label small">Degree *</label><input class="form-control form-control-sm" data-f="degree" maxlength="150" placeholder="BS Computer Science"></div>
+    <div class="col-md-6"><label class="form-label small">Institution *</label><input class="form-control form-control-sm" data-f="institution" maxlength="160"></div>
+    <div class="col-md-6"><label class="form-label small">Field of study</label><input class="form-control form-control-sm" data-f="field" maxlength="120"></div>
+    <div class="col-md-6"><label class="form-label small">CGPA / grade</label><input class="form-control form-control-sm" data-f="grade" maxlength="40" placeholder="3.6/4.0"></div>
+    <div class="col-6 col-md-4"><label class="form-label small">Start</label><input type="month" class="form-control form-control-sm" data-f="start"></div>
+    <div class="col-6 col-md-4"><label class="form-label small">End</label><input type="month" class="form-control form-control-sm" data-f="end"></div>
+    <div class="col-md-4 d-flex align-items-end"><div class="form-check mb-1"><input class="form-check-input" type="checkbox" data-f="current"><label class="form-check-label small">Currently studying</label></div></div>
+  </div>
+</template>
+<template id="entry-experience">
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label small">Job title *</label><input class="form-control form-control-sm" data-f="job_title" maxlength="120"></div>
+    <div class="col-md-6"><label class="form-label small">Company *</label><input class="form-control form-control-sm" data-f="company" maxlength="150"></div>
+    <div class="col-md-4"><label class="form-label small">Location</label><input class="form-control form-control-sm" data-f="location" maxlength="120"></div>
+    <div class="col-6 col-md-3"><label class="form-label small">Start</label><input type="month" class="form-control form-control-sm" data-f="start"></div>
+    <div class="col-6 col-md-3"><label class="form-label small">End</label><input type="month" class="form-control form-control-sm" data-f="end"></div>
+    <div class="col-md-2 d-flex align-items-end"><div class="form-check mb-1"><input class="form-check-input" type="checkbox" data-f="current"><label class="form-check-label small">Current</label></div></div>
+    <div class="col-12 ai-field"><label class="form-label small">Responsibilities (one per line)</label>
+      <textarea class="form-control form-control-sm" rows="3" data-f="responsibilities" maxlength="3000"></textarea>{{ ai_buttons('responsibilities') }}</div>
+    <div class="col-12 ai-field"><label class="form-label small">Achievements (one per line)</label>
+      <textarea class="form-control form-control-sm" rows="2" data-f="achievements" maxlength="2000"></textarea>{{ ai_buttons('achievements') }}</div>
+  </div>
+</template>
+<template id="entry-skills">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5"><label class="form-label small">Skill *</label><input class="form-control form-control-sm" data-f="name" maxlength="60"></div>
+    <div class="col-6 col-md-3"><label class="form-label small">Type</label>
+      <select class="form-select form-select-sm" data-f="category"><option value="technical">Technical</option><option value="soft">Soft skill</option><option value="language">Language</option></select></div>
+    <div class="col-6 col-md-4"><label class="form-label small">Proficiency</label>
+      <select class="form-select form-select-sm" data-f="level"><option value="">—</option>{% for lvl in skill_levels %}<option>{{ lvl }}</option>{% endfor %}</select></div>
+  </div>
+</template>
+<template id="entry-projects">
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label small">Project title *</label><input class="form-control form-control-sm" data-f="title" maxlength="150"></div>
+    <div class="col-md-6"><label class="form-label small">Project URL</label><input type="url" class="form-control form-control-sm" data-f="url" maxlength="255" placeholder="https://github.com/…"></div>
+    <div class="col-12"><label class="form-label small">Technologies used</label><input class="form-control form-control-sm" data-f="technologies" maxlength="300" placeholder="Python, Flask, MySQL"></div>
+    <div class="col-12 ai-field"><label class="form-label small">Description</label>
+      <textarea class="form-control form-control-sm" rows="3" data-f="description" maxlength="2000"></textarea>{{ ai_buttons('project') }}</div>
+  </div>
+</template>
+<template id="entry-certifications">
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label small">Certification *</label><input class="form-control form-control-sm" data-f="name" maxlength="150"></div>
+    <div class="col-md-6"><label class="form-label small">Issuing organisation</label><input class="form-control form-control-sm" data-f="issuer" maxlength="150"></div>
+    <div class="col-md-4"><label class="form-label small">Issue date</label><input type="month" class="form-control form-control-sm" data-f="issue_date"></div>
+    <div class="col-md-8"><label class="form-label small">Credential URL</label><input type="url" class="form-control form-control-sm" data-f="url" maxlength="255" placeholder="https://…"></div>
+  </div>
+</template>
+
+<script type="application/json" id="builderData">{{ {
+  "resume": data,
+  "saveUrl": url_for('builder.save', resume_id=resume.id),
+  "improveUrl": url_for('builder.ai_improve', resume_id=resume.id),
+  "skillsUrl": url_for('builder.ai_skills', resume_id=resume.id),
+  "fieldLabels": {"responsibilities": "responsibilities", "achievements": "achievements", "project": "description", "summary": "summary"}
+}|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/builder.js') }}"></script>
+{% endblock %}

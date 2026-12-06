@@ -1,0 +1,88 @@
+{% extends "layout_app.html" %}
+{% block title %}Interview · {{ interview.job_role }}{% endblock %}
+{% block page_title %}Mock Interview{% endblock %}
+{% block content %}
+<h1 class="visually-hidden">Mock interview: {{ interview.job_role }}</h1>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card chat-card">
+      <div class="card-header d-flex align-items-center gap-2 flex-wrap">
+        <span class="icon-badge purple" style="width:38px;height:38px"><i class="bi bi-robot"></i></span>
+        <div class="me-auto">
+          <div class="fw-bold">{{ interview.job_role }}</div>
+          <div class="small text-muted fw-normal">{{ interview.difficulty }} difficulty</div>
+        </div>
+        <span class="badge bg-light text-dark" id="progressLabel">Question {{ current.question_number if current else interview.total_questions }} of {{ interview.total_questions }}</span>
+      </div>
+      <div class="chat-window" id="chatWindow" aria-live="polite" tabindex="0" role="log" aria-label="Interview conversation">
+        <div class="msg ai"><div class="avatar"><i class="bi bi-robot"></i></div>
+          <div><div class="meta">CareerAI Interviewer</div>
+            <div class="bubble">Hello {{ current_user.first_name }}! Welcome to your {{ interview.difficulty|lower }} interview for the <strong>{{ interview.job_role }}</strong> role. Answer each question as you would in a real interview — be specific and use examples.</div></div></div>
+        {% for q in interview.questions %}
+          <div class="msg ai"><div class="avatar"><i class="bi bi-robot"></i></div>
+            <div><div class="meta">Question {{ q.question_number }} · {{ q.question_type|capitalize }}</div><div class="bubble">{{ q.question_text }}</div></div></div>
+          {% if q.answer %}
+            <div class="msg user"><div class="avatar">{{ current_user.initials }}</div>
+              <div><div class="meta text-end">Your answer</div><div class="bubble">{{ q.answer.answer_text }}</div></div></div>
+            {% set a = q.answer %}{% include "interview/_feedback.html" %}
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="chat-input">
+        <div class="alert alert-danger d-none py-2 small mb-2" id="chatError" role="alert"></div>
+        <form id="answerForm" autocomplete="off">
+          <textarea class="form-control mb-2" id="answerInput" rows="3" maxlength="3000"
+                    placeholder="Type your answer… (Ctrl + Enter to send)" required {% if not current %}disabled{% endif %}></textarea>
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <span class="small text-muted"><span id="charCount">0</span>/3000</span>
+            <button type="submit" class="btn btn-primary" id="sendBtn" {% if not current %}disabled{% endif %}>
+              <i class="bi bi-send me-1"></i><span>Submit answer</span></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="small-caps mb-2">Progress</div>
+        <div class="progress mb-2" style="height:10px"><div class="progress-bar" id="progressBar" style="width: {{ (100 * interview.answered_count / interview.total_questions)|round|int }}%"></div></div>
+        <div class="small text-muted"><span id="answeredCount">{{ interview.answered_count }}</span> of {{ interview.total_questions }} answered</div>
+        <hr>
+        <div class="small-caps mb-2">Running average</div>
+        {% set answered = interview.questions|selectattr('answer')|list %}
+        <div class="display-6 fw-bold" id="runningAvg">{{ ((answered|map(attribute='answer.score')|sum) / answered|length)|round|int if answered else '—' }}</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <div class="small-caps mb-2">Tips</div>
+        <ul class="list-check tip small mb-3">
+          <li>Use the STAR method (Situation, Task, Action, Result) for behavioural questions.</li>
+          <li>Explain your reasoning, not just the final answer.</li>
+          <li>Give a concrete example from a project or course.</li>
+        </ul>
+        <form method="post" action="{{ url_for('interview.finalize', interview_id=interview.id) }}"
+              data-confirm="Finish now? Unanswered questions will be skipped and your report will be based on answered questions only."
+              data-loading="Generating your interview report…">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-light w-100" {% if interview.answered_count == 0 %}disabled{% endif %} id="finishEarlyBtn">
+            <i class="bi bi-flag me-1"></i>Finish interview early</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="interviewData">{{ {
+  "answerUrl": url_for('interview.answer', interview_id=interview.id),
+  "questionId": current.id if current else None,
+  "total": interview.total_questions,
+  "answered": interview.answered_count,
+  "scores": interview.questions|selectattr('answer')|map(attribute='answer.score')|list,
+  "initials": current_user.initials
+}|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/interview.js') }}"></script>
+{% endblock %}

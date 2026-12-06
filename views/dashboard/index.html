@@ -1,0 +1,211 @@
+{% extends "layout_app.html" %}
+{% from "partials/_macros.html" import score_ring %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('resume.upload') }}" class="btn btn-light btn-sm d-none d-md-inline-flex"><i class="bi bi-file-earmark-arrow-up me-1"></i>Upload resume</a>
+  <a href="{{ url_for('interview.setup') }}" class="btn btn-primary btn-sm d-none d-sm-inline-flex"><i class="bi bi-plus-lg me-1"></i>New interview</a>
+{% endblock %}
+{% block content %}
+<section class="greeting greeting-hero">
+  <div class="greeting-copy">
+    <span class="eyebrow">Your career dashboard</span>
+    <h1>Welcome back, <em>{{ current_user.first_name }}.</em></h1>
+    <p class="greeting-sub">Your resume, interviews and roadmap in one place. Pick up where you left off.</p>
+    <div class="greeting-actions">
+      <a href="{{ url_for('interview.setup') }}" class="btn btn-ivory btn-sm"><i class="bi bi-mic me-1"></i>Practice an interview</a>
+      <a href="{{ url_for('resume.upload') }}" class="btn btn-ghost-light btn-sm"><i class="bi bi-file-earmark-arrow-up me-1"></i>Analyse a resume</a>
+    </div>
+  </div>
+  <div class="completion">
+    <div class="completion-ring" style="--value: {{ completion }}" role="img" aria-label="Profile {{ completion }}% complete">
+      <span>{{ completion }}<small>%</small></span>
+    </div>
+    <div class="min-w-0">
+      <div class="completion-title">Profile completion</div>
+      <div class="completion-sub">{{ 'Your profile is complete — great work.' if completion >= 100 else 'A complete profile gives sharper AI results.' }}</div>
+      {% if completion < 100 %}
+        <a href="{{ url_for('dashboard.profile') }}" class="small d-inline-block mt-2">Complete your profile <i class="bi bi-arrow-right"></i></a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<nav class="quick-actions mb-4" aria-label="Quick actions">
+  {% for endpoint, icon, title, sub, tone in [
+    ['resume.upload', 'file-earmark-text', 'Resume Analyzer', 'Score & fix your resume', ''],
+    ['interview.setup', 'chat-square-dots', 'Mock Interview', 'Practise with instant feedback', 'b'],
+    ['career.guidance', 'compass', 'Career Guidance', 'Find paths that fit you', 'g'],
+    ['jobs.skill_gap', 'bar-chart-steps', 'Skill Gap', 'See what to learn next', 'a']] %}
+  <a class="qa" href="{{ url_for(endpoint) }}">
+    <span class="qa-icon {{ tone }}"><i class="bi bi-{{ icon }}"></i></span>
+    <span class="min-w-0"><span class="qa-title">{{ title }}</span><span class="qa-sub">{{ sub }}</span></span>
+    <i class="bi bi-arrow-up-right qa-arrow" aria-hidden="true"></i>
+  </a>
+  {% endfor %}
+</nav>
+
+<section class="card stats-strip mb-4" aria-label="Key numbers">
+  <div class="stat">
+    <div class="stat-k"><i class="bi bi-file-earmark-text"></i>Latest resume score</div>
+    <div class="stat-v">{{ latest_analysis.overall_score if latest_analysis else '—' }}{% if latest_analysis %}<small>/100</small>{% endif %}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-k"><i class="bi bi-chat-square-text"></i>Interviews completed</div>
+    <div class="stat-v">{{ interviews_completed }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-k"><i class="bi bi-graph-up"></i>Average interview score</div>
+    <div class="stat-v">{{ avg_interview if avg_interview != none else '—' }}{% if avg_interview != none %}<small>/100</small>{% endif %}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-k"><i class="bi bi-stars"></i>Skills in profile</div>
+    <div class="stat-v">{{ current_user.skills|length }}</div>
+  </div>
+</section>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-graph-up me-2 text-primary"></i>Interview performance</span>
+        <a href="{{ url_for('interview.setup') }}" class="small">History</a>
+      </div>
+      <div class="card-body">
+        {% if charts.interviews.scores %}
+          <div style="height:260px"><canvas id="interviewChart" aria-label="Interview score trend"></canvas></div>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-chat-square-dots"></i>Complete a mock interview to see your progress here.
+            <div class="mt-3"><a href="{{ url_for('interview.setup') }}" class="btn btn-soft btn-sm">Start an interview</a></div></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-pie-chart me-2 text-purple"></i>Skills by category</div>
+      <div class="card-body">
+        {% if charts.skills.counts %}
+          <div style="height:300px"><canvas id="skillsChart" aria-label="Skills by category"></canvas></div>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-tags"></i>Add skills to your profile.
+            <div class="mt-3"><a href="{{ url_for('dashboard.profile') }}#skills" class="btn btn-soft btn-sm">Add skills</a></div></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-file-earmark-text me-2 text-primary"></i>Latest resume analysis</div>
+      <div class="card-body text-center">
+        {% if latest_analysis %}
+          {{ score_ring(latest_analysis.overall_score) }}
+          <p class="small text-muted mt-3 mb-3">{{ latest_analysis.summary|truncate(140) }}</p>
+          <a href="{{ url_for('resume.view', resume_id=latest_analysis.resume_id) }}" class="btn btn-soft btn-sm">View full report</a>
+          {% if charts.resumes.scores|length > 1 %}
+            <div class="mt-3" style="height:120px"><canvas id="resumeChart" aria-label="Resume score history"></canvas></div>
+          {% endif %}
+        {% else %}
+          <div class="empty-state"><i class="bi bi-file-earmark-arrow-up"></i>No resume analysed yet.
+            <div class="mt-3"><a href="{{ url_for('resume.upload') }}" class="btn btn-soft btn-sm">Upload resume</a></div></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between"><span><i class="bi bi-briefcase me-2 text-primary"></i>Recommended jobs</span>
+        <a href="{{ url_for('jobs.index') }}" class="small">All jobs</a></div>
+      <div class="card-body">
+        {% for m in job_matches %}
+          <a href="{{ url_for('jobs.detail', job_id=m.job.id) }}" class="d-flex align-items-center gap-3 mb-3 text-decoration-none text-reset">
+            <span class="icon-badge primary"><i class="bi bi-building"></i></span>
+            <div class="flex-grow-1 min-w-0">
+              <div class="fw-semibold text-truncate">{{ m.job.title }}</div>
+              <div class="small text-muted text-truncate">{{ m.job.company }} · {{ m.job.location }}</div>
+            </div>
+            <span class="badge bg-{{ m.percent|score_class }}">{{ m.percent }}%</span>
+          </a>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-briefcase"></i>Add skills to your profile to get job matches.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between"><span><i class="bi bi-compass me-2 text-purple"></i>Recommended careers</span>
+        <a href="{{ url_for('career.guidance') }}" class="small">Details</a></div>
+      <div class="card-body">
+        {% for c in careers %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small mb-1"><span class="fw-semibold">{{ c.career_title }}</span><span class="text-muted">{{ c.match_score }}%</span></div>
+            <div class="progress"><div class="progress-bar" style="width: {{ c.match_score }}%"></div></div>
+          </div>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-compass"></i>Get AI career recommendations based on your profile.
+            <div class="mt-3"><a href="{{ url_for('career.guidance') }}" class="btn btn-soft btn-sm">Get recommendations</a></div></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-lightbulb me-2 text-warning"></i>Skill improvement suggestions</div>
+      <div class="card-body">
+        {% if skill_suggestions %}
+          <p class="small text-muted">Based on your latest resume analysis and your best job matches:</p>
+          {% for s in skill_suggestions %}<span class="chip chip-warning">{{ s }}</span>{% endfor %}
+          <div class="mt-3">
+            <a href="{{ url_for('career.roadmaps', role=(job_matches[0].job.title if job_matches else ''), skills=skill_suggestions|join(', ')) }}" class="btn btn-soft btn-sm">
+              <i class="bi bi-signpost-split me-1"></i>Build a learning roadmap</a>
+          </div>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-lightbulb"></i>Analyse your resume or add skills to receive suggestions.</div>
+        {% endif %}
+        {% if roadmap %}
+          <hr>
+          <div class="d-flex justify-content-between small mb-1"><span class="fw-semibold">Roadmap: {{ roadmap.target_role }}</span><span>{{ roadmap.progress }}%</span></div>
+          <div class="progress mb-2"><div class="progress-bar bg-success" style="width: {{ roadmap.progress }}%"></div></div>
+          <a href="{{ url_for('career.roadmap_view', roadmap_id=roadmap.id) }}" class="small">Continue learning →</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-clock-history me-2 text-primary"></i>Recent activity</div>
+      <div class="card-body py-2">
+        {% for a in activities %}
+          <a class="activity-item" href="{{ a.url }}">
+            <span class="icon-badge {{ a.color }}"><i class="bi bi-{{ a.icon }}"></i></span>
+            <div><div class="activity-text fw-semibold small">{{ a.text }}</div><div class="small text-muted">{{ a.time|datetime }}</div></div>
+          </a>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-clock-history"></i>Your activity will appear here.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="dashboardData">{{ charts|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script nonce="{{ csp_nonce() }}">
+  (function () {
+    const data = JSON.parse(document.getElementById("dashboardData").textContent);
+    CareerCharts.line("interviewChart", data.interviews.labels, data.interviews.scores, "Interview score");
+    CareerCharts.doughnut("skillsChart", data.skills.labels, data.skills.counts);
+    CareerCharts.bar("resumeChart", data.resumes.labels, data.resumes.scores, "Resume score", true);
+  })();
+</script>
+{% endblock %}

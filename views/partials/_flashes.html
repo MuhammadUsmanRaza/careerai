@@ -1,0 +1,15 @@
+{% set messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="mb-3">
+      {% for category, message in messages %}
+        {% set cat = 'danger' if category == 'error' else (category if category in ['success','info','warning','danger'] else 'info') %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show d-flex align-items-start gap-2 shadow-sm" role="alert"
+             {% if cat == 'success' %}data-autohide{% endif %}>
+          <i class="bi {{ {'success':'bi-check-circle-fill','danger':'bi-exclamation-octagon-fill','warning':'bi-exclamation-triangle-fill'}.get(cat, 'bi-info-circle-fill') }} mt-1"></i>
+          <div class="flex-grow-1">{{ message }}</div>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+

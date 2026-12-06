@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import score_ring %}
+{% block title %}AI Career Guidance, Resume Analysis & Mock Interviews{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+<div class="bg-grid" aria-hidden="true"></div>
+<nav class="public-nav" aria-label="Main">
+  <div class="container">
+    <div class="nav-pill">
+      <a class="brand" href="{{ url_for('dashboard.landing') }}"><span class="brand-logo"><i class="bi bi-stars"></i></span><span class="brand-mark">Career<em>AI</em></span></a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="{{ url_for('auth.login') }}">Log in</a>
+      </div>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm ms-auto ms-lg-0">Get started <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+  </div>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="container">
+    {% include "partials/_flashes.html" %}
+    <div class="hero-copy text-center">
+      <a href="#features" class="hero-badge rise"><span class="dot"></span>AI career studio for students<i class="bi bi-chevron-right"></i></a>
+      <h1 class="rise rise-2">Land the role you’ve<br class="d-none d-md-inline"> been <em>working toward.</em></h1>
+      <p class="lead rise rise-3">Your private AI career coach, powered by {{ ai_provider() }}. Score your resume, rehearse real interviews with instant feedback,
+        and follow a roadmap built around your own skills.</p>
+      <div class="hero-ctas rise rise-4">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Start for free <i class="bi bi-arrow-right ms-1"></i></a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-light btn-lg">Log in</a>
+      </div>
+      <div class="hero-trust rise rise-4">
+        <div><b>8</b>AI tools in one place</div>
+        <div><b>3</b>interview difficulty levels</div>
+        <div><b>100%</b>private to your account</div>
+      </div>
+    </div>
+
+    <div class="product rise rise-4" aria-label="Illustration of the CareerAI interface">
+      <div class="product-glow" aria-hidden="true"></div>
+      <div class="window">
+        <div class="window-bar"><span></span><span></span><span></span><div class="window-url"><i class="bi bi-lock-fill"></i>careerai / dashboard</div></div>
+        <div class="window-body">
+          <aside class="mock-side" aria-hidden="true">
+            <div class="mock-brand"><span class="brand-logo sm"><i class="bi bi-stars"></i></span>CareerAI</div>
+            {% for icon, label in [['grid-1x2', 'Dashboard'], ['file-earmark-text', 'Resume Analyzer'], ['chat-square-dots', 'Mock Interview'], ['compass', 'Career Guidance'], ['briefcase', 'Job Matches'], ['signpost-split', 'Roadmap']] %}
+              <div class="mock-link {{ 'on' if loop.first }}"><i class="bi bi-{{ icon }}"></i>{{ label }}</div>
+            {% endfor %}
+          </aside>
+          <div class="mock-main">
+            <div class="mock-kpis">
+              {% for k, v, c in [['Resume score', '82', 'v'], ['Interviews', '6', 'b'], ['Avg. score', '78', 'g'], ['Skills', '14', 'a']] %}
+              <div class="mock-kpi {{ c }}"><span>{{ k }}</span><b>{{ v }}</b></div>
+              {% endfor %}
+            </div>
+            <div class="mock-grid">
+              <div class="mock-card">
+                <div class="small-caps">Resume analysis</div>
+                <div class="d-flex align-items-center gap-4 mt-3">
+                  <div class="flex-shrink-0">{{ score_ring(82, size='sm') }}</div>
+                  <div class="d-grid gap-2 flex-grow-1 min-w-0">
+                    {% for name, value in [['Content', 84], ['Skills', 78], ['Impact', 66], ['Format', 90]] %}
+                    <div class="bar-row"><span>{{ name }}</span><div class="track"><div class="fill" style="width: {{ value }}%"></div></div><span>{{ value }}</span></div>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+              <div class="mock-card">
+                <div class="small-caps">Mock interview · Q2 of 5</div>
+                <div class="q">When would you choose a tuple over a list in Python?</div>
+                <div class="ans">Tuples are immutable and hashable, so I use them for fixed records like coordinates or dictionary keys…</div>
+                <div class="d-flex align-items-center gap-2 mt-3 small text-muted">
+                  <span class="badge bg-success flex-shrink-0"><i class="bi bi-check2 me-1"></i>78 / 100</span>
+                  <span class="text-truncate">Clear and relevant — add a performance note.</span>
+                </div>
+              </div>
+              <div class="mock-card wide">
+                <div class="d-flex justify-content-between align-items-center"><div class="small-caps">Interview performance</div><span class="badge bg-primary">+18 pts</span></div>
+                <div class="mock-bars" aria-hidden="true">
+                  {% for h in [42, 55, 48, 63, 70, 66, 78, 84] %}<span style="height: {{ h }}%"></span>{% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="float-chip c1" aria-hidden="true"><i class="bi bi-briefcase"></i>Data Analyst · <b>86% match</b></div>
+      <div class="float-chip c2" aria-hidden="true"><i class="bi bi-lightning-charge"></i>Add measurable results</div>
+    </div>
+  </div>
+</header>
+
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Everything in one place</span>
+      <h2>One studio for your <em>whole job search.</em></h2>
+      <p>Every result is stored in your private dashboard, so you can watch your resume score, interview performance and skills grow over time.</p>
+    </div>
+    <div class="bento">
+      <article class="tile span-2">
+        <div class="tile-icon"><i class="bi bi-file-earmark-text"></i></div>
+        <h3>Resume Analyzer</h3>
+        <p>Upload a PDF or DOCX for a score out of 100, strengths, gaps and concrete improvements.</p>
+        <div class="tile-visual bars" aria-hidden="true">
+          {% for name, value in [['Content', 84], ['Skills', 78], ['Impact', 66], ['Formatting', 90]] %}
+          <div class="bar-row"><span>{{ name }}</span><div class="track"><div class="fill" style="width: {{ value }}%"></div></div><span>{{ value }}</span></div>
+          {% endfor %}
+        </div>
+      </article>
+      <article class="tile">
+        <div class="tile-icon b"><i class="bi bi-chat-square-text"></i></div>
+        <h3>Mock Interviews</h3>
+        <p>Role-specific questions at three difficulty levels, scored answer by answer, with a final report.</p>
+        <div class="tile-visual levels" aria-hidden="true"><span>Easy</span><span class="on">Medium</span><span>Hard</span></div>
+      </article>
+      <article class="tile">
+        <div class="tile-icon g"><i class="bi bi-file-earmark-richtext"></i></div>
+        <h3>Resume Builder</h3>
+        <p>Five templates, a live preview and an AI writing assistant that never invents experience.</p>
+      </article>
+      <article class="tile">
+        <div class="tile-icon a"><i class="bi bi-compass"></i></div>
+        <h3>Career Guidance</h3>
+        <p>Career paths matched to your education, skills and interests — each with clear reasons.</p>
+      </article>
+      <article class="tile">
+        <div class="tile-icon"><i class="bi bi-briefcase"></i></div>
+        <h3>Job Matching</h3>
+        <p>A transparent skill-based match for every listing, and the exact skills you are missing.</p>
+      </article>
+      <article class="tile span-3 tile-row">
+        <div>
+          <div class="tile-icon b"><i class="bi bi-signpost-split"></i></div>
+          <h3>Learning Roadmaps</h3>
+          <p>Beginner to advanced plans with time estimates, verified resources and progress tracking.</p>
+        </div>
+        <div class="roadmap-visual" aria-hidden="true">
+          {% for stage, pct in [['Beginner', 100], ['Intermediate', 60], ['Advanced', 15]] %}
+          <div class="rv-stage"><div class="d-flex justify-content-between small"><span>{{ stage }}</span><span class="text-muted">{{ pct }}%</span></div>
+            <div class="progress mt-2"><div class="progress-bar" style="width: {{ pct }}%"></div></div></div>
+          {% endfor %}
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">How it works</span>
+      <h2>From profile to <em>offer&#8209;ready</em> in four steps.</h2>
+      <p>CareerAI combines AI with your real profile data — no generic advice, and no invented results.</p>
+    </div>
+    <div class="steps">
+      {% for icon, t, d in [['person-badge', 'Build your profile', 'Add your education, interests and skills.'],
+                      ['file-earmark-check', 'Analyse your resume', 'Get an honest score and specific fixes.'],
+                      ['mic', 'Rehearse interviews', 'Answer real questions and get instant feedback.'],
+                      ['rocket-takeoff', 'Close the gaps', 'Follow your roadmap and apply to matching roles.']] %}
+      <div class="step"><div class="step-top"><span class="n">0{{ loop.index }}</span><i class="bi bi-{{ icon }}" aria-hidden="true"></i></div><h3>{{ t }}</h3><p>{{ d }}</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="pb-5">
+  <div class="container">
+    <div class="cta-band">
+      <div>
+        <h2>Your next role starts with <em>one honest assessment.</em></h2>
+        <p>Free to use. Your data stays private to your account.</p>
+      </div>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-ivory btn-lg">Create free account <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <a class="brand" href="{{ url_for('dashboard.landing') }}"><span class="brand-logo sm"><i class="bi bi-stars"></i></span><span class="brand-mark">Career<em>AI</em></span></a>
+    <span>© CareerAI — Web Technologies semester project</span>
+    <span>AI feedback is guidance, not a guarantee of employment outcomes.</span>
+  </div>
+</footer>
+{% endblock %}

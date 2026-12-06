@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07070c">
+  <meta name="color-scheme" content="dark">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="description" content="CareerAI — AI-powered career guidance, resume analysis and mock interviews.">
+  <title>{% block title %}CareerAI{% endblock %} · CareerAI</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
+  <!-- All front-end libraries and fonts are bundled in static/vendor, so the app works offline -->
+  <link href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/premium.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/motion.css') }}" rel="stylesheet">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% block body %}{% endblock %}
+
+  <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="spinner-border mb-3" style="width:2.6rem;height:2.6rem"></div>
+      <p class="loading-title mb-1">Working on it…</p>
+      <p class="text-muted mb-0 small" data-loading-text>The AI is analysing your data. This can take up to a minute.</p>
+      <div class="loading-bar" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/motion.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

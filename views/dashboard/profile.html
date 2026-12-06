@@ -1,0 +1,93 @@
+{% extends "layout_app.html" %}
+{% from "partials/_macros.html" import field %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block content %}
+<h1 class="visually-hidden">My profile</h1>
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="card mb-4">
+      <div class="card-body text-center p-4">
+        <div class="avatar lg mx-auto mb-3">{{ current_user.initials }}</div>
+        <h2 class="h5 mb-0">{{ current_user.full_name }}</h2>
+        <div class="text-muted small mb-3">{{ current_user.headline or current_user.email }}</div>
+        <div class="d-flex justify-content-between small mb-1"><span>Profile completion</span><strong>{{ completion }}%</strong></div>
+        <div class="progress mb-2"><div class="progress-bar" style="width: {{ completion }}%"></div></div>
+        <p class="small text-muted mb-0">Complete fields, add 3+ skills and upload a resume to reach 100%.</p>
+      </div>
+    </div>
+
+    <div class="card mb-4" id="skills">
+      <div class="card-header"><i class="bi bi-tags me-2 text-purple"></i>My skills <span class="badge bg-light text-dark ms-1">{{ current_user.skills|length }}</span></div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('dashboard.add_skill') }}" class="mb-3">
+          {{ skill_form.hidden_tag() }}
+          <div class="input-group mb-2">
+            {{ skill_form.name(class='form-control', placeholder='e.g. Python', list='skillOptions', autocomplete='off') }}
+            {{ skill_form.proficiency(class='form-select', style='max-width:140px', {'aria-label': 'Skill level'}) }}
+          </div>
+          <datalist id="skillOptions">{% for s in all_skills %}<option value="{{ s.name }}">{% endfor %}</datalist>
+          <button type="submit" class="btn btn-soft btn-sm w-100"><i class="bi bi-plus-lg me-1"></i>Add / update skill</button>
+        </form>
+        {% for us in current_user.skills|sort(attribute='skill.name') %}
+          <span class="chip {{ {'advanced':'chip-success','intermediate':'chip-primary'}.get(us.proficiency, '') }}">
+            {{ us.skill.name }} <span class="opacity-75 fw-normal">· {{ us.proficiency }}</span>
+            <form method="post" action="{{ url_for('dashboard.delete_skill', user_skill_id=us.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn-close" aria-label="Remove {{ us.skill.name }}"></button>
+            </form>
+          </span>
+        {% else %}
+          <p class="text-muted small mb-0">No skills yet. Add skills manually or import them from your resume analysis.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><i class="bi bi-shield-lock me-2 text-primary"></i>Change password</div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {{ pw_form.hidden_tag() }}
+          {{ field(pw_form.current_password) }}
+          {{ field(pw_form.new_password) }}
+          {{ field(pw_form.confirm_password) }}
+          {{ pw_form.submit(class='btn btn-light w-100') }}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-person-lines-fill me-2 text-primary"></i>Personal & education details</div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row">
+            <div class="col-md-6">{{ field(form.full_name) }}</div>
+            <div class="col-md-6">{{ field(form.headline, placeholder='e.g. CS student & aspiring Python developer') }}</div>
+            <div class="col-md-6">{{ field(form.phone) }}</div>
+            <div class="col-md-6">{{ field(form.location, placeholder='City, Country') }}</div>
+            <div class="col-12">{{ field(form.bio, rows=3) }}</div>
+          </div>
+          <h3 class="small-caps mt-2 mb-3">Education</h3>
+          <div class="row">
+            <div class="col-md-6">{{ field(form.education_level) }}</div>
+            <div class="col-md-6">{{ field(form.institution) }}</div>
+            <div class="col-md-6">{{ field(form.field_of_study, placeholder='e.g. Computer Science') }}</div>
+            <div class="col-md-6">{{ field(form.graduation_year, placeholder='e.g. 2026') }}</div>
+          </div>
+          <h3 class="small-caps mt-2 mb-3">Career</h3>
+          <div class="row">
+            <div class="col-12">{{ field(form.interests, rows=2, placeholder='e.g. web apps, data visualisation, AI, design') }}</div>
+            <div class="col-12">{{ field(form.career_goal, placeholder='e.g. Become a backend developer at a product company') }}</div>
+            <div class="col-md-6">{{ field(form.linkedin_url, placeholder='https://linkedin.com/in/…') }}</div>
+            <div class="col-md-6">{{ field(form.github_url, placeholder='https://github.com/…') }}</div>
+          </div>
+          <div class="text-end">{{ form.submit(class='btn btn-primary px-4') }}</div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

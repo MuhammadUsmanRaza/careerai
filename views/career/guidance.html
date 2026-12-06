@@ -1,0 +1,81 @@
+{% extends "layout_app.html" %}
+{% from "partials/_macros.html" import field, resource_links %}
+{% block title %}Career Guidance{% endblock %}
+{% block page_title %}AI Career Guidance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Discover careers that fit you</h1><p>AI analyses your education, skills, interests, resume and interview results.</p></div>
+</div>
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-mortarboard me-2 text-primary"></i>Your background</div>
+      <div class="card-body">
+        <form method="post" novalidate data-loading="Analysing your profile and matching careers…">
+          {{ form.hidden_tag() }}
+          {{ field(form.education_level) }}
+          {{ field(form.field_of_study, placeholder='e.g. Computer Science') }}
+          {{ field(form.institution) }}
+          {{ field(form.interests, rows=3, placeholder='e.g. building websites, analysing data, design, AI') }}
+          {{ field(form.career_goal, placeholder='e.g. Work remotely as a developer') }}
+          <div class="mb-3">
+            <label class="form-label">Your skills ({{ skill_count }})</label>
+            <div>{% for us in current_user.skills %}<span class="chip">{{ us.skill.name }}</span>{% else %}
+              <span class="small text-danger">No skills yet.</span>{% endfor %}</div>
+            <a href="{{ url_for('dashboard.profile') }}#skills" class="small">Manage skills →</a>
+          </div>
+          <button type="submit" class="btn btn-primary w-100"><i class="bi bi-stars me-1"></i>Get AI career recommendations</button>
+          <p class="small text-muted mt-2 mb-0">Saving also updates your profile.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-8">
+    {% if items %}
+      <p class="small text-muted"><i class="bi bi-clock me-1"></i>Generated {{ generated_at|datetime }}. Skill comparison uses your current profile skills.</p>
+      {% for it in items %}
+      {% set rec = it.rec %}
+      <div class="card mb-4 hover-lift">
+        <div class="card-body p-4">
+          <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
+            <span class="icon-badge purple"><i class="bi bi-compass"></i></span>
+            <div class="flex-grow-1">
+              <h2 class="h5 mb-1">{{ rec.career_title }}</h2>
+              <div class="small text-muted">{{ rec.outlook }}</div>
+            </div>
+            <div class="text-center"><div class="fs-4 fw-bold text-{{ rec.match_score|score_class }}">{{ rec.match_score }}%</div><div class="small text-muted">AI match</div></div>
+          </div>
+          <h3 class="small-caps">Why it suits you</h3>
+          <p>{{ rec.reason }}</p>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <h3 class="small-caps">Required skills · you have {{ it.gap.have|length }}/{{ (rec.required_skills or [])|length }}</h3>
+              {% for s in rec.required_skills or [] %}
+                <span class="chip {{ 'chip-success' if s in it.gap.have else 'chip-danger' }}">
+                  <i class="bi {{ 'bi-check-lg' if s in it.gap.have else 'bi-x-lg' }}"></i>{{ s }}</span>
+              {% endfor %}
+            </div>
+            <div class="col-md-6">
+              <h3 class="small-caps">Learning resources</h3>
+              {{ resource_links(it.resources) }}
+              <div class="small text-muted"><i class="bi bi-patch-check-fill text-success"></i> verified catalogue link ·
+                <i class="bi bi-search"></i> AI suggestion (web search)</div>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <a class="btn btn-soft btn-sm" href="{{ url_for('career.roadmaps', role=rec.career_title, skills=it.gap.missing|join(', ')) }}"><i class="bi bi-signpost-split me-1"></i>Learning roadmap</a>
+            <a class="btn btn-light btn-sm" href="{{ url_for('interview.setup', role=rec.career_title) }}"><i class="bi bi-chat-square-dots me-1"></i>Practise interview</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="card"><div class="card-body empty-state py-5">
+        <i class="bi bi-compass"></i>
+        <h2 class="h5 text-dark">No recommendations yet</h2>
+        <p>Fill in your background, make sure you have added some skills, then click <strong>Get AI career recommendations</strong>.</p>
+      </div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
