@@ -1,6 +1,67 @@
 # CareerAI — Test Report
 
-**Date executed:** 13 November 2026
+## Current version: Node.js / Express backend (6–7 December 2026)
+
+The backend was rewritten from Python/Flask to **Node.js (Express 5)**. Pages, routes, forms, messages, database
+tables and the design are unchanged. Everything below in this section was actually executed.
+
+**Environment:** Windows 11 · Node.js 20.20.0 · npm 10.8.2 · Express 5.3 · Sequelize 6.37 · MariaDB (live `careerai_db`)
+**Command:** `npm test` (Node's built-in test runner + Supertest, in-memory SQLite, local fake AI client)
+**Result:** ✅ **59 tests passed, 0 failed** (16 suites)
+
+| Suite | Tests | What is covered |
+|-------|-------|-----------------|
+| `auth.test.js` | 10 | Werkzeug-compatible password hashes (old accounts keep working), registration validation and duplicate email, login/logout, login throttling (429), open-redirect protection on `?next=`, deactivated accounts, password change signs out other sessions, admin redirect |
+| `features.test.js` | 16 | Profile and skills; PDF **and DOCX** upload → text extraction → AI analysis → import skills → download → delete; wrong type, fake PDF and >5 MB (413) rejected; AI failure shown as an error, never a fake result; full mock interview over the JSON API with weighted scores and final report; stale/empty/too-long answers; finishing early; career recommendations; roadmap generation, progress toggle, delete; job ranking, search, skill gap, hidden jobs 404; Resume Builder create → save (with validation) → AI improve/skills → PDF → download → duplicate → analyse → delete; a resume prefilled from a partly-completed profile can be autosaved; other students' records return 404 |
+| `admin_security.test.js` | 14 | Every admin page; pagination; activate/deactivate/delete students; admins protected; job CRUD with skills; skills and categories; role separation (403); CSRF required on forms, JSON (`X-CSRFToken`) and multipart uploads, and multipart bodies cannot skip the check on non-upload routes; odd request bodies (text/plain, malformed JSON, wrong or repeated file fields, NUL characters) give 4xx, never 500; security headers, CSP nonce on every inline script, HttpOnly/SameSite cookies; 404/405; JSON 401 for expired sessions; user text is HTML-escaped |
+| `ai_service.test.js` | 18 | JSON parsing and validation/clamping; one retry on malformed JSON, then a clear error; empty results are errors; weighted interview score; untrusted-text fencing; OpenAI JSON mode, refusals, truncation, SDK error translation, missing keys; Gemini provider; per-user rate limit; flagging numbers the AI added |
+
+**Additional checks executed against the live system**
+
+| Check | Result |
+|-------|--------|
+| Side-by-side comparison: the same 31 pages rendered by the old Flask server and the new Node.js server for the same users and data on the live MariaDB database | All pages returned the same status codes. The remaining HTML differences are only formatting (JSON spacing, `%2C` vs `,` in links) and the order of records with identical timestamps. |
+| Real OpenAI through the Node.js server: start a mock interview and submit an answer | ✅ Real first question generated, answer evaluated (score 61), follow-up question generated |
+| Headless Chrome sweep of every public, student and admin page (60 page loads, desktop 1440 px and mobile 390 px) with axe-core, plus a reduced-motion pass | ✅ No JavaScript errors, no CSP violations, no accessibility violations (one colour-contrast issue on the Resume Builder step tabs was found and fixed) |
+| `npm run init-db` / `npm run seed-db` on the existing database | ✅ Safe to repeat: no tables altered, no duplicate demo data |
+
+**Deep QA round (7 December 2026)**
+
+Executed after the rewrite: hand-written attack probes, an automated fuzzer that sent unusual input to every route
+(no 5xx responses at the end), session-expiry checks, a concurrency test on MariaDB, and a full browser end-to-end
+run in real Chrome against the live server with the real OpenAI API.
+
+| Problem found | Severity | Fix | Regression test |
+|---------------|----------|-----|-----------------|
+| A `multipart/form-data` POST skipped the CSRF check on every route that does not accept a file upload (for example the admin "delete user" action) | **Critical** | Multipart requests are now checked after parsing on upload routes, and on every other route they need the `X-CSRFToken` header or get 400 | `multipart requests cannot skip the CSRF check on non-upload routes` |
+| `text/plain` bodies, a missing/duplicated upload field and NUL characters in input caused 500 errors | Medium | Empty body default, multer errors mapped to 400, NUL characters stripped from form, JSON and query input | `odd request bodies give 4xx, never 500` |
+| Answering a question while the same interview was being finished in another tab gave a 500 | Low | Constraint errors from that race are caught and shown as a normal message | covered by the interview tests; race checked on MariaDB (200 / 409 / 409) |
+| A Resume Builder resume prefilled from a profile with an institution but no education level could never be autosaved ("Not saved") | Medium (also present in the Flask version) | Education is only prefilled when both fields exist | `resume builder prefill` |
+| Several pages still said "with Gemini" when OpenAI is the provider | Low | Pages show the configured provider | — |
+| If port 5000 was already in use, `npm start` printed "CareerAI running" and then exited silently (Express 5 passes listen errors to the callback) | Low | Clear "Port 5000 is already in use" message and exit code 1 | checked manually |
+
+**Browser end-to-end (real Chrome + real OpenAI, live MariaDB): ✅ 35 / 35 steps passed, no JavaScript console errors.**
+Covered: register → profile → skills; PDF upload with real AI analysis and charts; import detected skills; mock
+interview chat (answer, feedback, finish early, report); career recommendations; roadmap with progress toggle
+persisted; Resume Builder (prefilled create, live preview, autosave, AI suggestion accepted, PDF downloaded and
+checked as a real PDF, "Analyse with AI" hand-off and link back); dashboard charts; logout; admin dashboard charts,
+user search, deactivate/reactivate, job create and delete, skill add and delete. The temporary QA accounts, job and
+skill were deleted afterwards.
+
+Other checks: a password hash created by the old Python version still logs in; sessions expire after 8 hours
+(7 days with "remember me").
+
+**Not verified:** the Node.js version has not been run against MySQL 8 itself (only MariaDB), and Gemini was not
+called live in this round (its code path is covered by the automated tests with a fake client).
+
+---
+
+## Earlier version: Python / Flask (history)
+
+The sections below record the tests of the earlier Python/Flask implementation. They are kept for the project
+history; the Python code and its pytest suite were replaced by the Node.js version above.
+
+**Date executed (Python version):** 13 November 2026
 **Environment:** Windows 11 · Python 3.13.7 · pytest 9.2.0 · Flask 3.1.3 · SQLAlchemy 2.1.8
 **Command:** `pytest -v`
 **Result:** ✅ **176 passed, 0 failed** (≈90 s)
@@ -75,7 +136,7 @@
 
 | Item | Reason | How to verify |
 |------|--------|---------------|
-| Running against a **live MySQL server** | The development machine's MySQL installation had no server binaries or running service | `flask --app app init-db` (or import `database/careerai.sql`), then use the app and run the manual checklist below |
+| Running against **MySQL 8 itself** | Verified on a live **MariaDB 13.0.2** server instead (MySQL-compatible; see §11): SQL import, all 176 tests and an end-to-end run all passed. MySQL 8 itself has not been run | Import `database/careerai.sql` (or `flask --app app init-db`), then run the manual checklist below |
 | **Real Gemini API responses** | No API key was available during development | Add `GEMINI_API_KEY` to `.env`, upload a resume and complete one interview |
 
 ### Manual checklist for the final demo (run once MySQL and Gemini are configured)
@@ -230,3 +291,103 @@ focus indicator. The stress pages wrap and truncate cleanly.
 false positive); remaining Bootstrap utilities (`rounded-3`, `shadow-sm`, `border`) inherit the palette; the
 hex colours in the builder's template thumbnails are the resume templates' own colours; outbound "Apply" links
 to sample job sites are ordinary links and do not affect offline use.
+
+## 11. Sixth deep QA pass — live database and real CSRF (22 November 2026)
+
+Earlier passes used SQLite with CSRF switched off, as the test fixtures do. This pass ran CareerAI against a
+**live MariaDB 13.0.2 server** (a temporary instance on its own port and data folder, so no real data was
+touched), with the development configuration and **CSRF protection switched on**.
+
+| Check | Result |
+|-------|--------|
+| Import the committed `database/careerai.sql` into a real server | ✅ No errors; 17 InnoDB tables in `utf8mb4_unicode_ci`; 178 seed rows (48 skills, 12 jobs, 82 job skills, 31 resources, 5 templates) |
+| SQL file matches the models | ✅ Regenerated with `scripts/generate_sql.py`: identical except seed timestamps |
+| Full pytest suite against MariaDB instead of SQLite | ✅ **176 passed, 0 failed** |
+| Form limits vs. column sizes (MySQL strict mode rejects longer values; SQLite does not) | ✅ Every text input is limited to its column size or to a fixed list of choices |
+| End-to-end with CSRF on: `create-admin` → register → 9 student pages → add a skill → resume upload → interview → Resume Builder → admin | ✅ 0 problems |
+| 4-byte emoji, accented letters and a 120-character name | ✅ Stored and shown exactly (utf8mb4) |
+| Max-length job (150/150/120/80/5000/500 characters) saved by an admin | ✅ Saved; no "Data too long" error |
+| POST without a CSRF token; Builder autosave without the `X-CSRFToken` header | ✅ Friendly 400 page; JSON request rejected, and accepted with the header |
+| No Gemini key: resume upload and interview start | ✅ Clear message; the resume is kept for retry; no analysis or interview is invented |
+| Resume Builder PDF with emoji in the name | ✅ PDF produced; the user is told which characters the PDF fonts cannot show |
+
+| # | Defect | Severity | Fix |
+|---|--------|----------|-----|
+| 37 | `docs/PRESENTATION_OUTLINE.md` showed outdated figures to the examiner: 87 and 129 tests (real: 176), 14 tables (real: 17); no mention of the Resume Builder, the redesign, offline support or the newer security features | Medium (presentation accuracy) | Figures corrected; design, offline and security bullet points added; hotspot backup added to the demo checklist |
+| 38 | Two tests used SQLAlchemy's legacy `Query.get()` (deprecation warning) | Low | Replaced with `db.session.get()` |
+
+**Remaining warnings (not defects):** two deprecation notices come from inside Flask-Login and WTForms. Both
+libraries are pinned in `requirements.txt`, so the notices cannot turn into failures on a fresh install.
+
+**Note for the demo machine:** the PC's own MariaDB service listens on all network interfaces (`0.0.0.0:3306`).
+On shared exhibition Wi-Fi, keep a strong root password or bind it to `127.0.0.1`.
+
+## 12. AI model update (29 November 2026)
+
+| # | Defect | Severity | Fix |
+|---|--------|----------|-----|
+| 39 | The default Gemini model `gemini-2.5-flash` is being retired: requests are redirected to `gemini-3.5-flash-lite` from 1 December 2026, and Google can block projects that have not used a retiring model before | High | Default changed to `gemini-3.8-flash` in `config.py`, `ai_service.py`, `.env.example` and the README. `GEMINI_MODEL` in `.env` still overrides it. All 176 tests pass. |
+
+## 13. Real AI providers and OpenAI support (5 December 2026)
+
+The manual checklist M1-M8 was automated with the development configuration (CSRF on), the local MariaDB server
+and **real** AI calls, using a temporary QA account that is deleted afterwards with its files.
+
+| Run | Result | Notes |
+|-----|--------|-------|
+| Gemini, slow mobile hotspot | 5/14 | AI steps failed on timeouts, DNS failures and dropped connections |
+| Gemini, good connection | 11/14 | Failures: Gemini "high demand" (503), a timeout (504), and then the **free-tier limit of 20 requests per day per model** |
+| OpenAI `gpt-5.4-mini` | 14/15 | Every AI step passed in 1-9 s. The one failure was the test itself: the roadmap step was saved (17%), but the test expected a JSON reply to a normal form post |
+
+In every failure the app showed a clear message, saved no invented result and allowed a retry (an interview
+whose report failed stays "awaiting report").
+
+| # | Change | Why |
+|---|--------|-----|
+| 40 | **OpenAI support** (`AI_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_TIMEOUT`) through the same `generate_json` function: same prompts, JSON mode, validation, one retry on malformed output, refusal and truncation handling, friendly error messages | Gemini's free tier (20 requests/day) is too small for a live demo |
+| 41 | Pages that name the AI (landing page, resume upload notice) show the provider that is actually configured | The upload page tells users where their resume text is sent, so it must be accurate |
+
+**Tests:** 22 new tests in `tests/test_openai_provider.py`. **Total: 198 passed.**
+
+## 14. Premium motion layer (5 December 2026)
+
+New files `app/static/css/motion.css` and `app/static/js/motion.js` (bundled, no external libraries):
+page-to-page view transitions, a cascading entrance for page content, scroll reveal below the fold, count-up
+numbers, animated score rings and progress bars, button sheen and lift, card spotlight, a glass top bar on scroll,
+a drifting aurora on the landing page, and a redesigned loading screen. Charts draw in smoothly.
+
+Checked in headless Chrome on the running app (desktop 1440 px and mobile 390 px): no JavaScript, console or
+Content-Security-Policy errors; no content left hidden after animations; no horizontal overflow on mobile. With
+**reduced motion** turned on, no animation runs and every element is visible immediately. **198 tests pass.**
+
+## 15. Premium surface layer (6 December 2026)
+
+New `app/static/css/premium.css`: warm ambient light and paper grain on every page, layered card shadows, a
+deep-navy gradient sidebar with a soft glow, a dark "hero" welcome panel on the dashboard (with quick actions and
+a glass profile-completion card), coloured icon tiles on the stats, a gold highlighter under the landing headline,
+icon tiles and gradient numerals on the feature grid, and a floating resume-score card on the login screen.
+
+Checked in headless Chrome (desktop and mobile): no errors, nothing left hidden, no horizontal overflow. New
+text/background pairs measured at their lowest contrast: 4.64:1 to 17.1:1 (WCAG AA needs 4.5:1). **198 tests pass.**
+
+## 16. Deep QA after the design and OpenAI changes (6 December 2026)
+
+**Method:** a QA student was given real data through the app with real OpenAI calls (resume analysis, a
+completed interview, career guidance, a roadmap, a built resume). Then 27 pages (public, student and admin) were
+loaded in headless Chrome at 1440 px and 390 px (54 loads), each checked for JavaScript exceptions, console and
+Content-Security-Policy errors, content left invisible, horizontal overflow, broken images, charts that drew
+nothing, and an axe-core 4.10.2 scan at all impact levels. A reduced-motion pass and a landing-page anchor test
+followed. The QA account and its files were deleted afterwards.
+
+| # | Defect | Severity | Fix |
+|---|--------|----------|-----|
+| 42 | **Charts crashed while animating** ("this._fn is not a function") on the dashboard: the motion pass replaced `Chart.defaults.animation`, wiping Chart.js internals. Earlier checks missed it because their dashboard had no data | High | Set only `duration` and `easing` on the existing object |
+| 43 | On phones, tables that scroll sideways (job detail, admin user detail) could not be reached or scrolled with the keyboard (axe "serious": scrollable-region-focusable) | Medium (accessibility) | Scrolling tables get `tabindex="0"`, `role="region"`, a label from their card title, and a focus outline |
+
+**After the fixes:** 0 issues on all 54 page loads (the only log entry is the intended 404 of the error page);
+all 7 charts draw; nothing animates and nothing is hidden with reduced motion.
+
+**AI scoring calibration** (OpenAI `gpt-5.4-mini`, one question, each answer scored twice): strong answer 94 / 95,
+short correct answer 53 / 52, wrong answer 22 / 27. Scores are consistent between runs and follow answer quality.
+
+**Tests:** 198 passed.
