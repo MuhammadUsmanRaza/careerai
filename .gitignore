@@ -1,36 +1,32 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-
-# Virtual environments
-venv/
-.venv/
-env/
-
 # Secrets
 .env
+backend/.env
 
-# Uploaded user files (private data)
-uploads/resumes/*
-!uploads/resumes/.gitkeep
-uploads/generated/*
-!uploads/generated/.gitkeep
+# Uploaded user files and generated PDFs (private data)
+backend/uploads/resumes/*
+!backend/uploads/resumes/.gitkeep
+backend/uploads/generated/*
+!backend/uploads/generated/.gitkeep
+
+# Dependencies and build output
+node_modules/
+frontend/dist/
 
 # Local databases / logs
 *.sqlite3
 *.db
-instance/
 *.log
+npm-debug.log*
+
+# Leftovers from the old Python version
+__pycache__/
+*.py[cod]
+.pytest_cache/
+venv/
+.venv/
 
 # IDE / OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
-node_modules
-
-# Node.js
-node_modules/
-npm-debug.log*
