@@ -33,11 +33,11 @@ async function createAdmin(db, email = "admin@example.com", password = "Adm1nPas
   return db.models.User.findOne({ where: { email } });
 }
 
-/** A supertest agent (keeps cookies) that is logged in as `email`. */
+/** A supertest agent (keeps the session cookie) that is logged in as `email` through the JSON API. */
 async function login(app, email, password) {
   const agent = request.agent(app);
-  const res = await agent.post("/auth/login").type("form").send({ email, password });
-  if (res.status !== 302) throw new Error(`login failed (${res.status}) ${res.text.slice(0, 300)}`);
+  const res = await agent.post("/api/auth/login").send({ email, password });
+  if (res.status !== 200) throw new Error(`login failed (${res.status}) ${JSON.stringify(res.body).slice(0, 300)}`);
   return agent;
 }
 
@@ -54,7 +54,7 @@ function samplePdf(text = "Sara Student. Python developer. Built a Flask web app
   });
 }
 
-/** Pull the CSRF token out of a rendered page. */
-const csrfFrom = (html) => (html.match(/name="csrf_token" type="hidden" value="([^"]+)"/) || html.match(/name="csrf-token" content="([^"]+)"/) || [])[1];
+/** The CSRF token the React app reads from GET /api/auth/me. */
+const csrfToken = async (agent) => (await agent.get("/api/auth/me")).body.csrf_token;
 
-module.exports = { samplePdf, csrfFrom, makeApp, createStudent, createAdmin, login, request };
+module.exports = { samplePdf, csrfToken, makeApp, createStudent, createAdmin, login, request };

@@ -1,6 +1,48 @@
 # CareerAI — Test Report
 
-## Current version: Node.js / Express backend (6–7 December 2026)
+## Current version: React frontend + Express REST API (7 December 2026)
+
+The application was split into a **React single-page frontend** (`frontend/`, Vite) and a **Node.js / Express REST API**
+(`backend/`) that only exchanges JSON. Features, database tables, validation rules and the dark design are unchanged.
+Everything in this section was actually executed.
+
+**Command:** `npm test` (Node's built-in test runner + Supertest against the `/api` endpoints, in-memory SQLite, local fake AI client)
+**Result:** ✅ **61 tests passed, 0 failed** (17 suites)
+
+| Suite | Tests | What is covered |
+|-------|-------|-----------------|
+| `auth.test.js` | 11 | Werkzeug-compatible password hashes; `GET /api/auth/me` session state and CSRF token; registration (201) with 422 field errors and duplicate email; login/logout, wrong password (401); login throttling (429); deactivated accounts (403 on login, 401 afterwards); password change signs out other sessions; admin flag in the session; already-logged-in users get 409 |
+| `features.test.js` | 18 | Dashboard JSON; profile update with 422 field errors; add/update/remove skills; PDF **and DOCX** upload → AI analysis → import skills → download → delete (raw resume text is never sent to the browser); wrong type, fake PDF (422) and >5 MB (413); AI failure returns a warning, never a fake result, and retry gives 503; full mock interview with weighted scores and final report; stale/empty/too-long answers; finishing early; career recommendations; roadmap generation, toggle and delete; job ranking, search, detail, skill gap, hidden jobs 404; Resume Builder create → save (422 with messages) → AI improve/skills → PDF → download → duplicate → analyse → delete; prefilled resume saves; other students' records (resumes, interviews, built resumes, roadmaps) return 404 |
+| `admin_security.test.js` | 14 | Every admin endpoint; statistics and charts; pagination metadata; activate/deactivate/delete students; admins protected (403); job CRUD with skills and 422 validation; skills add/duplicate/rename/move/delete; role separation; CSRF required on POST, DELETE, JSON and multipart requests (`X-CSRF-Token`), and multipart bodies cannot skip it; odd bodies give 4xx, never 500; security headers, `script-src 'self'` CSP, HttpOnly/SameSite cookies; JSON 404/405; JSON 401 for anonymous calls; user text returned as data |
+| `ai_service.test.js` | 18 | Unchanged (AI service unit tests) |
+
+**Frontend build:** `npm run build` (Vite 8) completes without errors.
+
+**Browser walk-through (headless Chrome, production build).** A script drove the built React app, served with `/api`
+forwarded to a throwaway API instance (in-memory SQLite, seed data, the fake AI client, CSRF enabled). It failed on any
+uncaught page error, console error or 5xx response.
+
+| Flow | Result |
+|------|--------|
+| Public pages, 404 page, anonymous visit to `/dashboard` | ✅ Rendered; anonymous user sent to `/login?next=%2Fdashboard` |
+| Every student page (10) | ✅ Rendered with data |
+| Add skills, upload a DOCX resume, view analysis | ✅ |
+| Mock interview: start, answer, finish early, results | ✅ |
+| Career recommendations, roadmap from `?role=&skills=` prefill, tick a step (progress 50%) | ✅ |
+| Job search, job detail, skill gap | ✅ |
+| Resume Builder: create, type (live preview updates), autosave ("Saved at …"), AI *Improve wording* → Accept, add experience (*Current* disables *End*), suggest skills, analyse → analysis page | ✅ |
+| Student opening `/admin`; admin opening `/dashboard` | ✅ 403 page with a working *Home* link |
+| Log out | ✅ Back to `/login` (a bug where it went to `/login?next=…` was found and fixed) |
+| Every admin page (9), job form prefill, create job, add skill | ✅ |
+
+Validation errors (422) seen in the browser console during the run were intended: the script first submitted
+forms with missing required fields. **Not re-run for this version:** the axe-core accessibility scan, a check against
+the real OpenAI API, and a full page-by-page run against MySQL. Against the local MySQL database only the API start-up,
+`GET /api/auth/me` and the Vite `/api` proxy were checked.
+
+---
+
+## Previous version: Node.js / Express backend with server-rendered pages (6–7 December 2026)
 
 The backend was rewritten from Python/Flask to **Node.js (Express 5)**. Pages, routes, forms, messages, database
 tables and the design are unchanged. Everything below in this section was actually executed.

@@ -2,7 +2,7 @@
 
 **Course:** Web Technologies (semester project)
 **Application:** CareerAI, an AI-powered career guidance, resume analysis and mock interview platform
-**Stack:** Node.js · Express 5 · Nunjucks · MySQL · Sequelize · Bootstrap 5 · Chart.js · OpenAI or Google Gemini
+**Stack:** React 19 + Vite (frontend) · Node.js + Express 5 REST API (backend) · MySQL · Sequelize · Bootstrap 5 · Chart.js · OpenAI or Google Gemini
 
 Diagrams use Mermaid syntax. They render on GitHub, in VS Code (Markdown Preview Mermaid Support
 extension) and at <https://mermaid.live>.
@@ -22,13 +22,20 @@ and are unsure which careers and skills to pursue. CareerAI gives them one place
 
 ## 2. System architecture
 
-CareerAI is a server-rendered Node.js (Express) application using an **application factory**
-(`createApp` in `src/app.js`) and one **route module** per feature. Business logic lives in a **service layer**; all AI traffic goes through one module.
+CareerAI uses a **client-server architecture**. The **frontend** (`frontend/`) is a React single-page application built
+with Vite; it renders every page in the browser. The **backend** (`backend/`) is a Node.js / Express **REST API** that only
+exchanges JSON. It is built with an **application factory** (`createApp` in `backend/src/app.js`) and one **route module**
+per feature. Business logic lives in a **service layer**; all AI traffic goes through one module.
 
 ```mermaid
 flowchart LR
-    Browser["Browser<br/>HTML · Bootstrap · JS · Chart.js"] -- "HTTPS (forms + JSON with CSRF)" --> Express
-    subgraph Express["Express application (src/)"]
+    subgraph Client["Frontend (frontend/) — runs in the browser"]
+        React["React SPA<br/>React Router · Bootstrap · Chart.js"]
+        APIClient["api/client.js<br/>fetch + CSRF header"]
+        React --> APIClient
+    end
+    APIClient -- "HTTPS · JSON · /api/*<br/>session cookie + X-CSRF-Token" --> Express
+    subgraph Express["Backend REST API (backend/src)"]
         BP["Route modules<br/>auth · dashboard · resume · builder · interview<br/>career · jobs · admin"]
         SVC["Services<br/>ai · resumeFiles · builder · pdf<br/>recommendation"]
         ORM["Sequelize models"]
@@ -38,29 +45,48 @@ flowchart LR
     end
     ORM -- mysql2 --> MySQL[("MySQL<br/>careerai_db")]
     SVC -- "openai or @google/genai SDK<br/>(server-side API key)" --> Gemini["AI API (OpenAI or Google Gemini)"]
-    SVC --> Files[("uploads/resumes<br/>private files")]
+    SVC --> Files[("backend/uploads<br/>private files")]
 ```
 
 | Layer | Responsibility | Files |
 |-------|----------------|-------|
-| Presentation | Nunjucks templates (Jinja-style syntax), CSS, JS | `views/`, `public/` |
-| Routing / controllers | Route modules, request validation, authorization | `src/routes/*.js`, `src/forms.js`, `src/lib/router.js` |
-| Services | AI calls, file handling, PDF generation, matching algorithm | `src/services/*.js` |
-| Data | ORM models, relationships, constraints | `src/models.js` |
-| Configuration | Environment-based settings | `src/config.js`, `.env` |
+| Presentation (client) | React pages and components, routing, forms, charts, CSS | `frontend/src/pages`, `frontend/src/components`, `frontend/src/styles` |
+| API client (client) | JSON requests, CSRF header, error and session-expiry handling | `frontend/src/api/client.js`, `frontend/src/context` |
+| Routing / controllers (server) | REST endpoints, request validation, authorization, JSON responses | `backend/src/routes/*.js`, `backend/src/schemas.js`, `backend/src/lib/router.js`, `backend/src/lib/serialize.js` |
+| Services (server) | AI calls, file handling, PDF generation, matching algorithm | `backend/src/services/*.js` |
+| Data (server) | ORM models, relationships, constraints | `backend/src/models.js` |
+| Configuration | Environment-based settings | `backend/src/config.js`, `.env` |
 
-### Route modules and main routes
+**Request flow.** The React app loads the session with `GET /api/auth/me` (current user, CSRF token, AI provider).
+Every page fetches its data from the API, and every action is a `POST`, `PUT`, `PATCH` or `DELETE` carrying the
+`X-CSRF-Token` header. Responses are JSON: success bodies have `ok: true`; errors are `{ ok: false, error }` with the
+matching HTTP status, and validation errors (422) add `errors: { field: [messages] }`, which the forms show under each field.
+A 401 response makes the app return to the login page. In development Vite (port 5173) proxies `/api` to Express
+(port 5000); in production Express serves the built React app (`frontend/dist`) and the API from one port.
 
-| Module | Prefix | Routes |
-|-----------|--------|--------|
-| `dashboard` | `/` | `/` landing, `/dashboard`, `/profile`, `/profile/skills`, `/profile/skills/<id>/delete` |
-| `auth` | `/auth` | `/register`, `/login`, `/logout` (POST) |
-| `resume` | `/resume` | `/` upload + history, `/<id>` results, `/<id>/analyze`, `/<id>/import-skills`, `/<id>/download`, `/<id>/delete` |
-| `interview` | `/interview` | `/` setup + history, `/<id>/chat`, `/<id>/answer` (JSON API), `/<id>/finalize`, `/<id>/results`, `/<id>/delete` |
-| `career` | `/career` | `/` guidance, `/roadmaps`, `/roadmaps/<id>`, `/roadmaps/items/<id>/toggle` (JSON), `/roadmaps/<id>/delete` |
-| `jobs` | `/jobs` | `/` matches (search/filter), `/<id>` detail, `/skill-gap` |
-| `builder` | `/builder` | `/` my resumes, `/new` template selection, `/<id>/edit` editor, `/<id>/save` (JSON), `/<id>/ai/improve` (JSON), `/<id>/ai/skills` (JSON), `/<id>/pdf`, `/<id>/download`, `/<id>/duplicate`, `/<id>/delete`, `/<id>/analyze` |
-| `admin` | `/admin` | `/` statistics, `/users`, `/users/<id>`, `/users/<id>/toggle`, `/users/<id>/delete`, `/activity`, `/jobs`, `/jobs/new`, `/jobs/<id>/edit`, `/jobs/<id>/toggle`, `/jobs/<id>/delete`, `/skills`, `/skills/<id>/category`, `/skills/<id>/delete` |
+### REST API endpoints
+
+| Module | Endpoints |
+|--------|-----------|
+| `auth` | `GET /api/auth/me` · `POST /api/auth/register` · `POST /api/auth/login` · `POST /api/auth/logout` |
+| `dashboard` | `GET /api/dashboard` · `GET/PUT /api/profile` · `POST /api/profile/password` · `POST /api/profile/skills` · `DELETE /api/profile/skills/:id` |
+| `resume` | `GET/POST /api/resumes` (multipart upload) · `GET/DELETE /api/resumes/:id` · `POST /api/resumes/:id/analyze` · `POST /api/resumes/:id/import-skills` · `GET /api/resumes/:id/download` |
+| `interview` | `GET/POST /api/interviews` · `GET/DELETE /api/interviews/:id` · `POST /api/interviews/:id/answer` · `POST /api/interviews/:id/finalize` |
+| `career` | `GET/POST /api/career` · `GET/POST /api/roadmaps` · `GET/DELETE /api/roadmaps/:id` · `POST /api/roadmaps/items/:id/toggle` |
+| `jobs` | `GET /api/jobs` (search/filter/sort) · `GET /api/jobs/:id` · `GET /api/jobs/skill-gap?job_id=` |
+| `builder` | `GET/POST /api/builder` · `GET /api/builder/templates` · `GET/PUT/DELETE /api/builder/:id` · `POST /api/builder/:id/ai/improve` · `POST /api/builder/:id/ai/skills` · `POST /api/builder/:id/pdf` · `GET /api/builder/:id/download` · `POST /api/builder/:id/duplicate` · `POST /api/builder/:id/analyze` |
+| `admin` | `GET /api/admin/stats` · `GET /api/admin/users` · `GET/DELETE /api/admin/users/:id` · `POST /api/admin/users/:id/toggle` · `GET /api/admin/activity` · `GET/POST /api/admin/jobs` · `GET/PUT/DELETE /api/admin/jobs/:id` · `POST /api/admin/jobs/:id/toggle` · `GET/POST /api/admin/skills` · `POST /api/admin/skills/rename-category` · `PATCH/DELETE /api/admin/skills/:id` |
+
+### Frontend routes (React Router)
+
+| Area | Pages |
+|------|-------|
+| Public | `/` landing · `/login` · `/register` |
+| Student | `/dashboard` · `/profile` · `/resume`, `/resume/:id` · `/builder`, `/builder/new`, `/builder/:id/edit` · `/interview`, `/interview/:id/chat`, `/interview/:id/results` · `/career`, `/career/roadmaps`, `/career/roadmaps/:id` · `/jobs`, `/jobs/:id`, `/jobs/skill-gap` |
+| Admin | `/admin` · `/admin/users`, `/admin/users/:id` · `/admin/activity` · `/admin/jobs`, `/admin/jobs/new`, `/admin/jobs/:id/edit` · `/admin/skills` |
+
+Route guards (`RequireAuth`) send visitors to `/login?next=…` and show a 403 page on a role mismatch. The API enforces the
+same rules on every request, so the guards only improve the experience.
 
 ## 3. Use case diagram
 
@@ -377,7 +403,7 @@ erDiagram
 | Built resumes | `generated_resumes.user_id` CASCADE; `template_id` RESTRICT (a template in use cannot be deleted); `analysis_resume_id` SET NULL; `resume_sections` CASCADE |
 | Fast lookups | indexes on all FKs, `email`, `role`, `status`, timestamps, job `title`/`location`/`job_type` |
 
-## 6. AI integration design (`src/services/ai.js`)
+## 6. AI integration design (`backend/src/services/ai.js`)
 
 | Function | Purpose | Output (validated JSON) |
 |----------|---------|-------------------------|
@@ -422,14 +448,14 @@ Finish) with a live preview → AI writing assistant → Download PDF / Analyse 
 | Part | Design |
 |------|--------|
 | Storage | Personal fields live in `generated_resumes`; each education, job, skill, project or certification is a `resume_sections` row (`section_type`, `position`, JSON `data`). Saving replaces the sections atomically. |
-| Validation | `cleanPayload` in `src/services/builder.js` checks every field server-side: required fields, maximum lengths, email format, `http(s)` URLs only (blocks `javascript:` links), `YYYY-MM` dates, end ≥ start, allowed categories and levels, and at most 25 entries per section. Entries that are completely empty are ignored. Nothing is saved unless the whole document is valid. |
-| Live preview | `public/js/builder.js` keeps the resume as one JS object, renders the preview on every keystroke (all text HTML-escaped), and autosaves 2.5 s after the last change, plus on step change and before download or analysis. |
-| Templates | `resume_templates` rows; HTML styles in `css/resume-preview.css` mirror the PDFKit styles in `src/services/pdf.js`. The ATS template uses no tables, colours or graphics. |
+| Validation | `cleanPayload` in `backend/src/services/builder.js` checks every field server-side: required fields, maximum lengths, email format, `http(s)` URLs only (blocks `javascript:` links), `YYYY-MM` dates, end ≥ start, allowed categories and levels, and at most 25 entries per section. Entries that are completely empty are ignored. Nothing is saved unless the whole document is valid. |
+| Live preview | The React editor (`frontend/src/pages/builder/BuilderEdit.jsx`) keeps the resume as one state object, re-renders the preview on every keystroke (React escapes all text), and autosaves with `PUT /api/builder/:id` 2.5 s after the last change, plus on step change and before download or analysis. Revision counters make saving race-free. |
+| Templates | `resume_templates` rows; HTML styles in `frontend/src/styles/resume-preview.css` mirror the PDFKit styles in `backend/src/services/pdf.js`. The ATS template uses no tables, colours or graphics. |
 | PDF | PDFKit: paragraphs wrap, long words are split, sections flow onto further pages (numbered from page 2), and headings are kept with their content. Files are stored under random names in `uploads/generated/` and are only served to their owner. Regenerating replaces the old file. A "PDF outdated" badge appears when the content changes after generation. |
 | AI assistant | *Improve wording* and *Fix grammar* on the summary, responsibilities, achievements and project descriptions; *Suggest skills from my resume*. Prompts forbid inventing employers, degrees, dates, certifications, achievements or numbers. Suggestions appear beside the field with **Accept / Discard** and are never applied automatically. Any number in a suggestion that does not appear in the user's own text is flagged. Skill suggestions must cite evidence from the resume. |
 | Analyzer integration | *Analyse with AI* generates the PDF, copies it into the analyzer's storage, extracts its text (so ATS readability is checked too) and runs the normal resume analysis. The analysis page links back to the editor, and the editor shows the latest improvements, weaknesses and expected skills. Re-analysing reuses the same analyzer record, so scores form a history. |
 
-## 8. Job matching algorithm (`src/services/recommendation.js`)
+## 8. Job matching algorithm (`backend/src/services/recommendation.js`)
 
 ```
 weight(required) = 2, weight(preferred) = 1
@@ -446,24 +472,24 @@ dashboard recommendations. The formula is shown to users on the Jobs page.
 |--------|------------|
 | Password theft | scrypt hashing (Node `crypto`, Werkzeug-compatible format); strength rule (8+ chars, letters + digits) |
 | Password guessing | Login throttling per (email, IP): 5 failures → 15-minute lock, reset on success |
-| Script injection (defence in depth) | Content-Security-Policy with a per-request nonce, `object-src 'none'`, `frame-ancestors 'none'`; no inline event handlers |
+| Script injection (defence in depth) | Content-Security-Policy `script-src 'self'` (no inline scripts at all), `object-src 'none'`, `frame-ancestors 'none'` |
 | Prompt injection | User text wrapped in `<<<X_START>>>…<<<X_END>>>` blocks; delimiter sequences inside the text are neutralised so it cannot close the block |
 | Stolen session / cookie | Session id = user id + password-hash fingerprint: a password change invalidates all other sessions and remember-me cookies; HttpOnly + SameSite=Lax cookies |
-| CSRF | Per-session token checked on every POST (form field, or `X-CSRFToken` header for fetch(); uploads are checked after parsing) |
+| CSRF | Per-session token from `GET /api/auth/me`, sent by the React app in the `X-CSRF-Token` header and checked on every POST/PUT/PATCH/DELETE; multipart uploads are checked after parsing, and multipart bodies cannot skip the check on other routes |
 | SQL injection | Sequelize ORM / bound parameters only; LIKE wildcards in search text are escaped |
 | Broken access control | `loginRequired`, `adminRequired`, `studentRequired`; `getOwnedOr404` ownership checks on every user record |
-| Unsafe resume-builder input | Server-side validation of every field; `http(s)`-only URLs; preview text escaped in JS; PDF text is drawn as plain text, never interpreted as markup |
-| Malicious uploads | extension whitelist, magic-byte check, 5 MB limit (Multer + body parser), sanitised display names, random storage names, files outside `public/`, owner-only download |
+| Unsafe resume-builder input | Server-side validation of every field; `http(s)`-only URLs; preview text escaped by React; PDF text is drawn as plain text, never interpreted as markup |
+| Malicious uploads | extension whitelist, magic-byte check, 5 MB limit (Multer + body parser), sanitised display names, random storage names, private storage never served directly, owner-only download |
 | Session hijacking | HttpOnly, SameSite=Lax, Secure (configurable, always on in production), signed cookie, 8 hours of inactivity (7 days with *Remember me*) |
-| Open redirect | `next` restricted to relative paths (no `//`, backslashes or control characters); Referer redirects only to the same host |
+| Open redirect | The login page follows `?next=` only to local paths (no `//`, backslashes or control characters) |
 | Clickjacking / MIME sniffing | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` |
 | Secret leakage | All secrets in `.env` (git-ignored); API key used only server-side |
-| XSS | Nunjucks auto-escaping; chat JS escapes all AI/user text before inserting HTML |
-| Information leakage | Custom error pages; 404 for other users' records; admins cannot read resume text or answer content |
+| XSS | React escapes all text it renders (no `dangerouslySetInnerHTML`); the API returns only JSON, never HTML built from user text |
+| Information leakage | JSON error messages without internals; 404 for other users' records; admins cannot read resume text or answer content |
 
 ## 10. UI/UX design
 
-* **"Obsidian" dark design system**, implemented in `public/css/style.css`, `premium.css` and `motion.css`:
+* **"Obsidian" dark design system**, implemented in `frontend/src/styles/style.css`, `premium.css` and `motion.css`:
   * Colours: near-black page (`#07070c`) with raised surfaces (`#0f0f17`, `#15151f`), soft white text (`#f3f3f8`),
     a violet-to-blue gradient accent (`#7c3aed → #4f46e5 → #2563eb`) and green/amber/rose/sky for status.
     Every text colour is at least 4.5:1 against every surface (WCAG AA).
@@ -473,39 +499,40 @@ dashboard recommendations. The formula is shown to users on the Jobs page.
     and a split authentication layout.
   * Motion: entrance reveals, a cursor spotlight on cards and counters that count up, all switched off for users who
     prefer reduced motion.
-  * Offline-ready: all front-end libraries and fonts are self-hosted in `public/vendor/` (Bootstrap 5.3.3,
-    Bootstrap Icons 1.11.3, Chart.js 4.4.1, Geist and Instrument Serif under the SIL Open Font License), so the
+  * Offline-ready: all front-end libraries and fonts are installed from npm and bundled by Vite (Bootstrap 5.3.3,
+    Bootstrap Icons 1.11.3, Chart.js 4, Geist and Instrument Serif under the SIL Open Font License), so the
     Content-Security-Policy allows only the app's own origin.
   * Accessibility: one `<h1>` and one `<main>` landmark per page, no skipped heading levels, a visible focus
     ring on every control, and WCAG AA contrast including form-validation colours.
-* One shared `base.html`; `layout_app.html` adds the sidebar for logged-in pages; public pages use their own hero/auth layouts.
+* `AppLayout` (sidebar, top bar with breadcrumb, flash messages) wraps every logged-in page; public pages use their own hero/auth layouts (`Landing`, `AuthLayout`).
 * Responsive: the sidebar collapses into an off-canvas menu below 992 px; grids reflow to one column on phones.
-* Feedback: loading overlay during AI calls, flash messages, empty states with next-step buttons, confirmation before deletes.
+* Feedback: loading overlay during AI calls (`UiContext.withLoading`), flash messages (`notify`), field-level validation errors, empty states with next-step buttons, confirmation before deletes.
 * Charts (Chart.js): interview score trend, resume score history, skills by category, resume section radar,
   interview criteria radar, skill gap doughnut, admin registrations, difficulty split and score distribution.
 
 ## 11. Page inventory
 
-| # | Page | Template |
-|---|------|----------|
-| 1 | Landing | `landing.html` |
-| 2 | Registration | `auth/register.html` |
-| 3 | Login | `auth/login.html` |
-| 4 | Student dashboard | `dashboard/index.html` |
-| 5 | Profile | `dashboard/profile.html` |
-| 6 | Resume upload | `resume/upload.html` |
-| 7 | Resume analysis results | `resume/result.html` |
-| 8 | Mock interview setup | `interview/setup.html` |
-| 9 | Mock interview chatbot | `interview/chat.html` + `public/js/interview.js` |
-| 10 | Interview results | `interview/result.html` |
-| 11 | Career guidance | `career/guidance.html` |
-| 12 | Job recommendations | `jobs/list.html`, `jobs/detail.html` |
-| 13 | Skill gap analysis | `jobs/skill_gap.html` |
-| 14 | Learning roadmap | `career/roadmaps.html`, `career/roadmap_view.html` |
-| 15 | Admin dashboard | `admin/dashboard.html` (+ users, user detail, activity, jobs, job form, skills) |
-| 16 | My resumes (Resume Builder) | `builder/index.html` |
-| 17 | Resume template selection | `builder/new.html` |
-| 18 | Multi-step resume editor + live preview + AI assistant | `builder/edit.html` + `public/js/builder.js` |
+| # | Page | React component (`frontend/src/pages/`) |
+|---|------|------------------------------------------|
+| 1 | Landing | `Landing.jsx` |
+| 2 | Registration | `auth/Register.jsx` |
+| 3 | Login | `auth/Login.jsx` |
+| 4 | Student dashboard | `student/Dashboard.jsx` |
+| 5 | Profile | `student/Profile.jsx` |
+| 6 | Resume upload | `resume/ResumeUpload.jsx` |
+| 7 | Resume analysis results | `resume/ResumeResult.jsx` |
+| 8 | Mock interview setup | `interview/InterviewSetup.jsx` |
+| 9 | Mock interview chatbot | `interview/InterviewChat.jsx` |
+| 10 | Interview results | `interview/InterviewResults.jsx` |
+| 11 | Career guidance | `career/CareerGuidance.jsx` |
+| 12 | Job recommendations | `jobs/JobList.jsx`, `jobs/JobDetail.jsx` |
+| 13 | Skill gap analysis | `jobs/SkillGap.jsx` |
+| 14 | Learning roadmap | `career/Roadmaps.jsx`, `career/RoadmapView.jsx` |
+| 15 | Admin dashboard | `admin/AdminDashboard.jsx` (+ `Users`, `UserDetail`, `Activity`, `AdminJobs`, `JobForm`, `Skills`) |
+| 16 | My resumes (Resume Builder) | `builder/BuilderIndex.jsx` |
+| 17 | Resume template selection | `builder/BuilderNew.jsx` |
+| 18 | Multi-step resume editor + live preview + AI assistant | `builder/BuilderEdit.jsx` |
+| — | Not found | `NotFound.jsx` |
 
 ## 12. Future enhancements
 

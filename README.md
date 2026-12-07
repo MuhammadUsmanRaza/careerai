@@ -2,14 +2,14 @@
 
 ### AI-Powered Career Guidance, Resume Analysis & Mock Interview Platform
 
-CareerAI is a Node.js (Express) + MySQL web application that helps students and job seekers prepare for employment
-using Google Gemini or OpenAI. Students can build professional resumes with an AI writing assistant and download them as PDF,
+CareerAI is a client-server web application — a **React** single-page frontend talking to a **Node.js / Express REST API**
+backed by **MySQL** — that helps students and job seekers prepare for employment using Google Gemini or OpenAI. Students can build professional resumes with an AI writing assistant and download them as PDF,
 analyse their resumes, practise interactive mock interviews with
 per-answer feedback, receive personalised career recommendations, see transparent skill-based job
 matches, analyse skill gaps and follow learning roadmaps with progress tracking. Administrators manage
 job listings, skills, students and view platform statistics.
 
-> Web Technologies semester project · Node.js · Express · MySQL · Bootstrap 5 · Chart.js · Google Gemini / OpenAI
+> Web Technologies semester project · React · Vite · Node.js · Express · MySQL · Bootstrap 5 · Chart.js · Google Gemini / OpenAI
 
 ---
 
@@ -49,59 +49,83 @@ job listings, skills, students and view platform statistics.
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | HTML5, CSS3, JavaScript (ES2017), Bootstrap 5.3.3, Bootstrap Icons 1.11.3, Chart.js 4.4.1 |
-| Backend | Node.js 20+, Express 5, Nunjucks templates, cookie-session, Multer (uploads) |
+| Frontend | React 19, React Router 7, Vite 8, Bootstrap 5.3.3 (CSS), Bootstrap Icons 1.11.3, Chart.js 4 |
+| Backend | Node.js 20+, Express 5 JSON REST API, cookie-session, Multer (uploads) |
 | Database | MySQL 8 / MariaDB, Sequelize 6 ORM, mysql2 driver |
 | AI | Google Gemini (`@google/genai` SDK) or OpenAI (`openai` SDK), chosen with `AI_PROVIDER` |
 | Files | pdf.js (`pdfjs-dist`, PDF text), mammoth (DOCX text), PDFKit (PDF generation) |
 | Testing | Node's built-in test runner (`node:test`) + Supertest, SQLite in memory |
 
-Exact versions are pinned in [package.json](package.json) and `package-lock.json`.
+Exact versions are pinned in [backend/package.json](backend/package.json), [frontend/package.json](frontend/package.json) and `package-lock.json`.
+
+### Architecture
+
+```
+ Browser ── React SPA (frontend/) ──fetch /api/*  (JSON + session cookie + X-CSRF-Token)──▶ Express REST API (backend/) ──▶ MySQL
+                                                                                                  └──▶ Gemini / OpenAI
+```
+
+* The **frontend** renders every page in the browser and talks to the server only through `/api/*` JSON endpoints.
+* The **backend** never renders HTML: it validates input, enforces sessions, roles and ownership, calls the AI and returns JSON.
+  Errors are always `{ "ok": false, "error": "..." }`; validation errors (422) add `errors: { field: [messages] }`.
+* In development Vite serves the frontend on port 5173 and proxies `/api` to the API on port 5000.
+  In production `npm run build` creates `frontend/dist`, which Express serves together with the API from one port.
 
 ## Project structure
 
 ```
 CareerAI/
-├── server.js               # entry point (npm start)
-├── package.json            # dependencies and npm scripts
+├── package.json            # npm workspaces (backend + frontend) and the top-level scripts
 ├── .env.example            # copy to .env
 ├── database/
 │   └── careerai.sql        # MySQL schema + demo data
-├── scripts/
-│   └── cli.js              # npm run init-db / seed-db / create-admin
-├── src/
-│   ├── app.js              # application factory: sessions, CSRF, CSP, routes, error pages
-│   ├── config.js           # configuration, reads .env
-│   ├── models.js           # 17 Sequelize models (same tables as database/careerai.sql)
-│   ├── forms.js            # all forms and their server-side validation rules
-│   ├── seed.js / seedData.json   # skills, sample jobs, learning resources, resume templates
-│   ├── lib/
-│   │   ├── router.js       # named routes + url_for(), login/student/admin guards, ownership check
-│   │   ├── session.js      # flash messages, CSRF tokens, login/logout
-│   │   ├── forms.js        # small form library (fields, validators, HTML rendering)
-│   │   ├── templating.js   # Nunjucks environment and filters
-│   │   ├── passwords.js    # scrypt password hashing
-│   │   └── http.js         # HTTP errors, safe redirects
-│   ├── routes/
-│   │   ├── auth.js         # register, login (with throttling), logout
-│   │   ├── dashboard.js    # landing page, dashboard, profile & skills
-│   │   ├── resume.js       # upload, analyse, results, download, delete
-│   │   ├── builder.js      # Resume Builder: templates, editor, AI assistant, PDF, analysis link
-│   │   ├── interview.js    # setup, chat, answer API, results, history
-│   │   ├── career.js       # career guidance, learning roadmaps
-│   │   ├── jobs.js         # job matches, job detail, skill gap analyzer
-│   │   └── admin.js        # statistics, students, activity, jobs, skills
-│   └── services/
-│       ├── ai.js               # ALL AI calls, Gemini or OpenAI (prompts, JSON validation, errors, limits)
-│       ├── resumeFiles.js      # upload validation, storage, text extraction
-│       ├── builder.js          # builder validation, (de)serialisation, profile prefill
-│       ├── pdf.js              # PDFKit generation for the 5 templates
-│       └── recommendation.js   # skill matching algorithm, resources
-├── views/                  # Nunjucks templates (base.html shared layout)
-├── public/                 # css/, js/ (main, interview, charts, builder, motion), images/, vendor/
-├── uploads/resumes/        # private resume storage (not web-accessible)
-├── uploads/generated/      # private Resume Builder PDFs (not web-accessible)
-├── tests/                  # automated tests (node --test)
+├── backend/                # Node.js / Express REST API
+│   ├── server.js           # entry point (npm start)
+│   ├── scripts/cli.js      # npm run init-db / seed-db / create-admin
+│   ├── src/
+│   │   ├── app.js          # application factory: security headers, sessions, CSRF, /api routes, JSON errors, serves frontend/dist
+│   │   ├── config.js       # configuration, reads .env
+│   │   ├── models.js       # 17 Sequelize models (same tables as database/careerai.sql)
+│   │   ├── schemas.js      # request schemas and their server-side validation rules
+│   │   ├── seed.js / seedData.json   # skills, sample jobs, learning resources, resume templates
+│   │   ├── lib/
+│   │   │   ├── router.js     # route registration, login/student/admin guards, ownership check, uploads, 405s
+│   │   │   ├── session.js    # CSRF tokens, login/logout, session fingerprint
+│   │   │   ├── validation.js # small validation library (fields, validators, 422 errors)
+│   │   │   ├── serialize.js  # model → JSON shapes sent to the React app
+│   │   │   ├── passwords.js  # scrypt password hashing
+│   │   │   ├── dates.js      # date formatting for charts
+│   │   │   └── http.js       # HTTP errors and helpers
+│   │   ├── routes/           # one module per feature, all under /api
+│   │   │   ├── auth.js       # /api/auth: me, register, login (with throttling), logout
+│   │   │   ├── dashboard.js  # /api/dashboard, /api/profile (+ password, skills)
+│   │   │   ├── resume.js     # /api/resumes: upload, analyse, import skills, download, delete
+│   │   │   ├── builder.js    # /api/builder: templates, save, AI assistant, PDF, duplicate, analyse
+│   │   │   ├── interview.js  # /api/interviews: setup, answer, finalize, history
+│   │   │   ├── career.js     # /api/career, /api/roadmaps
+│   │   │   ├── jobs.js       # /api/jobs, job detail, skill gap
+│   │   │   └── admin.js      # /api/admin: stats, students, activity, jobs, skills
+│   │   └── services/
+│   │       ├── ai.js               # ALL AI calls, Gemini or OpenAI (prompts, JSON validation, errors, limits)
+│   │       ├── resumeFiles.js      # upload validation, storage, text extraction
+│   │       ├── builder.js          # builder validation, (de)serialisation, profile prefill
+│   │       ├── pdf.js              # PDFKit generation for the 5 templates
+│   │       └── recommendation.js   # skill matching algorithm, resources
+│   ├── uploads/resumes/    # private resume storage (never served directly)
+│   ├── uploads/generated/  # private Resume Builder PDFs (never served directly)
+│   └── tests/              # API tests (node --test + Supertest)
+├── frontend/               # React single-page application
+│   ├── index.html
+│   ├── vite.config.js      # dev server + /api proxy
+│   └── src/
+│       ├── main.jsx / App.jsx   # entry point and all routes
+│       ├── api/client.js        # fetch wrapper: JSON, CSRF header, errors, 401 handling
+│       ├── context/             # AuthContext (session), UiContext (flash messages, AI loading overlay)
+│       ├── hooks/               # useApi (load data), useForm (forms + server validation errors)
+│       ├── components/          # layout (sidebar, top bar), route guards, Field, Chart, Pagination, UI parts
+│       ├── pages/               # student, resume, builder, interview, career, jobs, admin pages
+│       ├── styles/              # the dark "Obsidian" design (style, premium, motion, resume-preview)
+│       └── assets/fonts/        # bundled Geist + Instrument Serif fonts
 └── docs/                   # documentation, diagrams, test report, presentation outline
 ```
 
@@ -113,7 +137,7 @@ CareerAI/
 # 1. Get the code and enter the folder
 cd CareerAI
 
-# 2. Install dependencies
+# 2. Install dependencies (backend and frontend together, via npm workspaces)
 npm install
 
 # 3. Create your configuration
@@ -178,20 +202,31 @@ Both providers use the same prompts, JSON validation and error handling. Choose 
    * `GEMINI_TIMEOUT`: seconds before a request is abandoned (default 60).
    * `AI_REQUESTS_PER_10_MIN`: per-user AI request limit (default 30).
 
-The key is read only on the server, in `src/services/ai.js`. It is never sent to the browser.
+The key is read only on the server, in `backend/src/services/ai.js`. It is never sent to the browser.
 If the key is missing or the AI provider is unavailable, users see a clear error message and a retry option.
 CareerAI never shows invented results.
 
 ## Running the application
 
+**Development** (two servers, both reload on changes):
+
 ```bash
-npm start
-# or, restarting automatically when files change:
 npm run dev
 ```
 
+This starts the API on <http://127.0.0.1:5000> and the React dev server on <http://localhost:5173>.
+Open **<http://localhost:5173>**; Vite forwards every `/api` request to the API.
+(`npm run dev:backend` and `npm run dev:frontend` start them separately.)
+
+**Production** (one server):
+
+```bash
+npm run build     # builds the React app into frontend/dist
+npm start         # Express serves the API and the built app
+```
+
 Open <http://127.0.0.1:5000>. Register a student account, or log in with the admin account you created.
-`HOST` and `PORT` in `.env` change the address.
+`HOST` and `PORT` in `.env` change the API address; set `API_URL` when running Vite against an API elsewhere.
 
 ## Running the tests
 
@@ -199,20 +234,19 @@ Open <http://127.0.0.1:5000>. Register a student account, or log in with the adm
 npm test
 ```
 
-The tests use an in-memory SQLite database and replace AI calls with a local fake, so they
-need neither MySQL nor an API key. See [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+The tests call the REST API with Supertest. They use an in-memory SQLite database and replace AI calls with a
+local fake, so they need neither MySQL nor an API key. See [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
 ## Design
 
 CareerAI uses a dark **"Obsidian"** design: near-black surfaces, soft white text, a violet-to-blue gradient
 accent, *Instrument Serif* headings and *Geist* body text, with subtle motion that is switched off when the
-operating system asks for reduced motion. It is implemented in `public/css/style.css`, `premium.css` and
+operating system asks for reduced motion. It is implemented in `frontend/src/styles/style.css`, `premium.css` and
 `motion.css`. An axe-core scan of every page (desktop and mobile) reports no colour-contrast or other
 accessibility violations. See [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md).
 
-**Works offline.** Bootstrap, Bootstrap Icons, Chart.js and both fonts are bundled in `public/vendor/`
-(checked against their official SRI/npm checksums), so the interface looks and works the same without
-internet, for example in a classroom demo. Only the AI features need a connection.
+**Works offline.** Bootstrap, Bootstrap Icons, Chart.js and both fonts are installed from npm and bundled by Vite,
+so the interface looks and works the same without internet, for example in a classroom demo. Only the AI features need a connection.
 
 ## Using CareerAI
 
@@ -232,22 +266,22 @@ internet, for example in a classroom demo. Only the AI features need a connectio
 ## Security measures
 
 * Passwords hashed with scrypt (Node's `crypto`); plain passwords are never stored. The hash format is the same as the earlier Python version, so existing accounts keep working.
-* CSRF protection on every form and on JSON requests (`X-CSRFToken` header).
+* CSRF protection on every state-changing API request: the React app reads the token from `GET /api/auth/me` and sends it in the `X-CSRF-Token` header (multipart uploads are checked after parsing).
 * Sequelize ORM with parameterised queries, so no string-built SQL.
 * `HttpOnly` + `SameSite=Lax` session cookies (`Secure` when `SESSION_COOKIE_SECURE=true` or in production), strong session protection.
 * Role guards (`adminRequired`, `studentRequired`). Every user-owned record is checked for ownership, and other users' records return 404.
-* Uploads: extension whitelist, magic-byte signature check, 5 MB limit, random stored filenames, storage outside `public/`, owner-only download.
-* Resume Builder: every field is validated server-side (lengths, email, `http(s)` URLs only, `YYYY-MM` dates, enumerations, max 25 entries per section). Text is escaped in the preview and the PDF. PDFs are stored under random names outside `public/` and are only downloadable by their owner.
-* Content-Security-Policy with a per-request nonce: only CareerAI's own bundled scripts can run, so injected HTML cannot execute script (verified in Chrome).
+* Uploads: extension whitelist, magic-byte signature check, 5 MB limit, random stored filenames, private storage that is never served directly, owner-only download.
+* Resume Builder: every field is validated server-side (lengths, email, `http(s)` URLs only, `YYYY-MM` dates, enumerations, max 25 entries per section). React escapes all text in the preview, and the PDF is generated from plain text. PDFs are stored under random names and are only downloadable by their owner.
+* Content-Security-Policy `script-src 'self'` (no inline scripts): only CareerAI's own bundled scripts can run. React escapes user text, and the API only ever returns JSON.
 * Prompt-injection hardening: user text sent to the AI is wrapped in data delimiters it cannot close.
 * Login throttling: 5 failed attempts per email + IP lock that combination for 15 minutes (configurable).
 * Changing your password signs the account out on every other device (sessions and remember-me cookies carry a fingerprint of the password hash); deactivated accounts are signed out on their next request.
-* Open-redirect protection on `?next=` and on Referer-based redirects; logout is POST-only.
-* Expired sessions return JSON 401 to the chat/editor APIs, so users see "session expired", not a broken page.
+* Open-redirect protection on the login page's `?next=` (local paths only); logout is POST-only.
+* Every API error is JSON. An expired session returns 401, and the React app sends the user back to the login page.
 * `NODE_ENV=production` refuses to start without a `SECRET_KEY` and marks cookies `Secure`.
 * Security headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`.
 * Secrets are only read from environment variables (`.env` is git-ignored).
-* Per-user AI rate limiting, request timeouts, and friendly error pages (400/403/404/413/500).
+* Per-user AI rate limiting, request timeouts, and friendly error messages (400/403/404/405/413/422/429/500/503).
 
 ## Honest limitations
 

@@ -19,14 +19,15 @@
 * AI by OpenAI or Google Gemini (switchable in settings), with all results saved to a personal dashboard
 
 ### Slide 4 — Technology stack
-* Frontend: HTML5, CSS3, JavaScript, Bootstrap 5, Bootstrap Icons, Chart.js
-* Backend: Node.js, Express 5 (route modules), Nunjucks templates, cookie sessions with CSRF protection
+* Frontend: React 19 single-page app (React Router, Vite), Bootstrap 5, Bootstrap Icons, Chart.js
+* Backend: Node.js, Express 5 REST API (JSON only, route modules), cookie sessions with CSRF protection
 * Database: MySQL with the Sequelize ORM and mysql2 driver
 * AI: OpenAI (`openai` SDK) or Google Gemini (`google-genai` SDK), chosen with one setting
 * Testing: Node test runner + Supertest (automated tests), axe-core accessibility scans in Chrome
 
 ### Slide 5 — System architecture
-* Show the architecture diagram (docs §2): Browser → Express route modules → Services → MySQL / AI provider (OpenAI or Gemini)
+* Show the architecture diagram (docs §2): React frontend → `/api` JSON → Express route modules → Services → MySQL / AI provider (OpenAI or Gemini)
+* Point out: **true client-server separation** (the frontend and backend are separate npm packages that talk only over the REST API)
 * Point out: **all AI calls go through one service**, and the API key never reaches the browser
 
 ### Slide 6 — Database design
@@ -73,11 +74,10 @@
   signs out every other device
 
 ### Slide 13 — Testing and quality
-* 176 automated tests, all passing: auth, uploads, AI pipeline, interview flow, matching, admin, cascades,
-  resume builder, security headers, accessibility
+* 61 automated API tests, all passing: auth, uploads, AI pipeline, interview flow, matching, admin, ownership,
+  resume builder, CSRF and security headers; plus a headless-Chrome walk-through of every React page
 * Premium dark "Obsidian" design: WCAG AA contrast, keyboard focus on every control, 0 axe-core violations
 * Works offline: Bootstrap, icons, charts and fonts are bundled, so only the AI features need internet
-* Smoke test follows every link on every page, so there are no dead buttons
 * Admin dashboard demo (≈1 min): statistics, job management, skill categories
 
 ### Slide 14 — Conclusion and future work
@@ -89,6 +89,7 @@
 
 ## Demo preparation checklist
 * [ ] MySQL running; `npm install` and `npm run init-db` done; admin created
+* [ ] `npm run build` then `npm start` (one server on port 5000), or `npm run dev` and open http://localhost:5173
 * [ ] `AI_PROVIDER=openai` and a valid `OPENAI_API_KEY` in `.env`; test one AI call before the presentation
 * [ ] Do not use the Gemini free tier for the demo: it allows only about 20 requests per day
 * [ ] A sample resume PDF ready on the desktop
@@ -102,7 +103,8 @@
 | What if the AI service is down? | The service raises a friendly error, nothing fake is saved, and the user retries. Tested in `test_ai_failure_*`. |
 | How do you stop users seeing each other's data? | Every query on user-owned data checks `user_id == current_user.id`; other users' records return 404 (tested). |
 | Why JSON columns? | AI lists (strengths, skills) vary in length. JSON keeps them structured while scores stay in typed integer columns. |
-| How is the API key protected? | It is read from `.env` on the server only; the browser talks to the Node.js server, never to the AI provider. |
+| How is the API key protected? | It is read from `.env` on the server only; the React app talks to the Node.js API, never to the AI provider. |
+| Why separate the frontend and backend? | The API can be tested on its own (Supertest), reused by another client such as a mobile app, and the React UI updates pages without full reloads. The server still enforces every rule; the frontend guards only improve the experience. |
 | Are the jobs real? | They are labelled demo listings; the button opens a real job-board search. Admins can add real listings. |
 | How do you stop the resume AI from making things up? | Prompts forbid new facts, suggestions need the user's approval, numbers the user did not write are flagged, and skill suggestions must cite evidence from the resume. |
 | Why PDFKit for PDFs? | Pure JavaScript with no system dependencies; text wraps and new pages are added automatically, so nothing overflows. |
