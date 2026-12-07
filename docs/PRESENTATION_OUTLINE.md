@@ -16,25 +16,25 @@
 
 ### Slide 3 — Our solution
 * One platform: Resume Analyzer · Mock Interview · Career Guidance · Job Matching · Skill Gap · Roadmaps
-* AI by Google Gemini, with all results saved to a personal dashboard
+* AI by OpenAI or Google Gemini (switchable in settings), with all results saved to a personal dashboard
 
 ### Slide 4 — Technology stack
 * Frontend: HTML5, CSS3, JavaScript, Bootstrap 5, Bootstrap Icons, Chart.js
-* Backend: Python, Flask Blueprints, Flask-Login, Flask-WTF
-* Database: MySQL with SQLAlchemy and PyMySQL
-* AI: Gemini through the official `google-genai` SDK
-* Testing: pytest (87 automated tests)
+* Backend: Node.js, Express 5 (route modules), Nunjucks templates, cookie sessions with CSRF protection
+* Database: MySQL with the Sequelize ORM and mysql2 driver
+* AI: OpenAI (`openai` SDK) or Google Gemini (`google-genai` SDK), chosen with one setting
+* Testing: Node test runner + Supertest (automated tests), axe-core accessibility scans in Chrome
 
 ### Slide 5 — System architecture
-* Show the architecture diagram (docs §2): Browser → Flask Blueprints → Services → MySQL / Gemini
+* Show the architecture diagram (docs §2): Browser → Express route modules → Services → MySQL / AI provider (OpenAI or Gemini)
 * Point out: **all AI calls go through one service**, and the API key never reaches the browser
 
 ### Slide 6 — Database design
-* Show the ER diagram (docs §5): 14 tables
+* Show the ER diagram (docs §5): 17 tables
 * Highlight: foreign keys with cascade delete, unique constraints, JSON columns for AI results
 
 ### Slide 7 — Use cases and data flow
-* Use case diagram: Student vs Administrator vs Gemini
+* Use case diagram: Student vs Administrator vs AI service
 * Level-1 DFD: how a resume becomes an analysis
 
 ### Slide 8 — LIVE DEMO part 1: student journey (≈4 min)
@@ -55,7 +55,7 @@
 * *Speaker note:* stress that the AI never invents degrees, jobs or numbers.
 
 ### Slide 10 — How scoring works (transparency)
-* Per answer: Gemini rates 5 criteria from 0 to 100
+* Per answer: the AI rates 5 criteria from 0 to 100
 * CareerAI computes `0.30 technical + 0.25 relevance + 0.20 problem solving + 0.15 communication + 0.10 confidence`
 * Overall = average of answer scores, reproducible from the database
 * Honest limit: text only, with no voice, video or facial analysis
@@ -69,34 +69,42 @@
 * Hashed passwords, CSRF tokens, ORM (no SQL injection), role decorators, ownership checks
 * Upload validation: extension + magic bytes + 5 MB limit + random filenames
 * Secrets in `.env`; AI errors handled gracefully, with no fake results
+* Login lock after 5 failed attempts; a Content-Security-Policy blocks injected scripts; changing the password
+  signs out every other device
 
 ### Slide 13 — Testing and quality
-* 129 automated tests, all passing: auth, uploads, AI pipeline, interview flow, matching, admin, cascades
+* 176 automated tests, all passing: auth, uploads, AI pipeline, interview flow, matching, admin, cascades,
+  resume builder, security headers, accessibility
+* Premium dark "Obsidian" design: WCAG AA contrast, keyboard focus on every control, 0 axe-core violations
+* Works offline: Bootstrap, icons, charts and fonts are bundled, so only the AI features need internet
 * Smoke test follows every link on every page, so there are no dead buttons
 * Admin dashboard demo (≈1 min): statistics, job management, skill categories
 
 ### Slide 14 — Conclusion and future work
-* Achieved: all 9 modules working end to end with real AI and real persistence
-* Future: live job API, voice answers via speech-to-text, email verification, PDF report export
+* Achieved: all 9 modules plus the AI Resume Builder, working end to end with real AI and real persistence
+* Future: live job API, voice answers via speech-to-text, email verification, PDF export of interview reports
 * Thank you · Questions
 
 ---
 
 ## Demo preparation checklist
-* [ ] MySQL running; `flask --app app init-db` done; admin created
-* [ ] Valid `GEMINI_API_KEY` in `.env`; test one AI call before the presentation
+* [ ] MySQL running; `npm install` and `npm run init-db` done; admin created
+* [ ] `AI_PROVIDER=openai` and a valid `OPENAI_API_KEY` in `.env`; test one AI call before the presentation
+* [ ] Do not use the Gemini free tier for the demo: it allows only about 20 requests per day
 * [ ] A sample resume PDF ready on the desktop
 * [ ] Two browser profiles: one logged in as a student, one as admin
-* [ ] Backup: screenshots of each page in case of no internet during the demo
+* [ ] Mobile hotspot as backup internet: pages work offline, but the AI features need a connection
+* [ ] Backup: screenshots of the AI results in case the internet fails during the demo
 
 ## Likely examiner questions (with short answers)
 | Question | Answer |
 |----------|--------|
-| What if Gemini is down? | The service raises a friendly error, nothing fake is saved, and the user retries. Tested in `test_ai_failure_*`. |
+| What if the AI service is down? | The service raises a friendly error, nothing fake is saved, and the user retries. Tested in `test_ai_failure_*`. |
 | How do you stop users seeing each other's data? | Every query on user-owned data checks `user_id == current_user.id`; other users' records return 404 (tested). |
 | Why JSON columns? | AI lists (strengths, skills) vary in length. JSON keeps them structured while scores stay in typed integer columns. |
-| How is the API key protected? | It is read from `.env` on the server only; the browser talks to Flask, never to Gemini. |
+| How is the API key protected? | It is read from `.env` on the server only; the browser talks to the Node.js server, never to the AI provider. |
 | Are the jobs real? | They are labelled demo listings; the button opens a real job-board search. Admins can add real listings. |
 | How do you stop the resume AI from making things up? | Prompts forbid new facts, suggestions need the user's approval, numbers the user did not write are flagged, and skill suggestions must cite evidence from the resume. |
-| Why ReportLab for PDFs? | Pure Python with no system dependencies; its flowing layout wraps text and adds pages automatically, so nothing overflows. |
+| Why PDFKit for PDFs? | Pure JavaScript with no system dependencies; text wraps and new pages are added automatically, so nothing overflows. |
+| Why support two AI providers? | The free Gemini tier allows only about 20 requests a day, so the paid OpenAI API is used for the demo. Both go through one service with the same prompts and validation, so switching is one setting. |
 | Why compute the score yourselves instead of asking the AI? | It makes the score transparent, consistent and reproducible from stored data. |
