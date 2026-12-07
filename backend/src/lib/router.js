@@ -1,51 +1,24 @@
 "use strict";
 /**
- * Route registration with named endpoints (like Flask blueprints), url_for() for templates and
- * redirects, access-control middleware and a render helper.
+ * API route registration: integer route parameters, CSRF checks for uploads, 405 for known URLs
+ * with the wrong method, plus access-control middleware shared by all route modules.
  */
-const { HttpError, wantsJson } = require("./http");
+const { HttpError } = require("./http");
 
-function createRouter(app, env) {
-  const endpoints = {};          // "resume.view" -> "/resume/:resume_id"
-  const methodsByPath = {};      // "/resume/:resume_id" -> Set(["GET"])
-
-  /** Build a URL: url_for("resume.view", {resume_id: 3}); extra values become the query string. */
-  function urlFor(name, ...rest) {
-    if (name === "static") {
-      const p = rest.find((r) => r && typeof r === "object") || {};
-      return `/static/${String(p.filename).split("/").map(encodeURIComponent).join("/")}`;
-    }
-    const pattern = endpoints[name];
-    if (!pattern) throw new Error(`Unknown endpoint ${name}`);
-    const params = {};
-    for (const r of rest) if (r && typeof r === "object") Object.assign(params, r);
-    delete params.__keywords;
-    const used = new Set();
-    let url = pattern.replace(/:([a-z_]+)/g, (_, key) => {
-      used.add(key);
-      return encodeURIComponent(params[key]);
-    });
-    const query = Object.entries(params)
-      .filter(([k, v]) => !used.has(k) && v !== null && v !== undefined && v !== "" && k !== "_anchor")
-      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v).replace(/%20/g, "+")}`);
-    if (query.length) url += `?${query.join("&")}`;
-    if (params._anchor) url += `#${params._anchor}`;
-    return url;
-  }
+function createRouter(app) {
+  const methodsByPath = {};      // "/api/resumes/:resume_id" -> Set(["GET", "DELETE"])
 
   /** Register a route. `methods` is "GET", "POST" or an array. */
-  function route(methods, path, endpoint, ...handlers) {
-    endpoints[endpoint] = path;
+  function route(methods, path, ...handlers) {
     const list = Array.isArray(methods) ? methods : [methods];
     methodsByPath[path] = methodsByPath[path] || new Set();
     const intParams = [...path.matchAll(/:([a-z_]*_id)/g)].map((m) => m[1]);
     const acceptsUpload = handlers.some((h) => h && h.__fileUpload);
     const setup = (req, res, next) => {
-      // <int:...> parameters: anything that is not a number is a 404, like Flask
+      // *_id parameters must be numbers; anything else falls through to the next route (or 404)
       for (const p of intParams) if (!/^\d+$/.test(req.params[p])) return next("route");
-      req.endpoint = endpoint;
       // multipart bodies are only parsed (and CSRF-checked) by upload routes; anywhere else the
-      // token must arrive in the X-CSRFToken header, or the request is refused
+      // token must arrive in the X-CSRF-Token header, or the request is refused
       if (req.csrfDeferred && !acceptsUpload) {
         try { req.verifyCsrf(); } catch (e) { return next(e); }
       }
@@ -69,38 +42,23 @@ function createRouter(app, env) {
     }
   }
 
-  return { route, urlFor, finalize, endpoints };
+  return { route, finalize };
 }
-
-/** Render a template with the base context plus `context`. */
-function render(req, res, name, context = {}, status = 200) {
-  const env = req.app.locals.nunjucks;
-  const html = env.render(name, { ...req.templateContext(), ...context });
-  return res.status(status).type("html").send(html);
-}
-
-function redirect(res, url) { return res.redirect(302, url); }
 
 // ------------------------------------------------------------------ access control
-function unauthorized(req, res) {
-  if (wantsJson(req)) {
-    return res.status(401).json({ ok: false, retryable: false, error: "Your session has expired. Please refresh the page and log in again." });
-  }
-  req.flash("Please log in to access this page.", "warning");
-  const urlFor = req.app.locals.urlFor;
-  const next = req.method === "GET" ? req.originalUrl : null;
-  return res.redirect(302, urlFor("auth.login", next ? { next } : {}));
-}
+const unauthorized = (res) => res.status(401).json({
+  ok: false, retryable: false, error: "Your session has expired. Please log in again.",
+});
 
-const loginRequired = (req, res, next) => (req.user ? next() : unauthorized(req, res));
+const loginRequired = (req, res, next) => (req.user ? next() : unauthorized(res));
 const adminRequired = (req, res, next) => {
-  if (!req.user) return unauthorized(req, res);
+  if (!req.user) return unauthorized(res);
   if (!req.user.is_admin) return next(new HttpError(403));
   return next();
 };
 /** Students only (admins manage the platform, not a career profile). */
 const studentRequired = (req, res, next) => {
-  if (!req.user) return unauthorized(req, res);
+  if (!req.user) return unauthorized(res);
   if (req.user.is_admin) return next(new HttpError(403));
   return next();
 };
@@ -111,8 +69,6 @@ async function getOwnedOr404(Model, id, req, options = {}, ownerAttr = "user_id"
   if (!obj || obj[ownerAttr] !== req.user.id) throw new HttpError(404);
   return obj;
 }
-
-module.exports = { createRouter, render, redirect, loginRequired, adminRequired, studentRequired, getOwnedOr404 };
 
 /**
  * multipart/form-data parsing for one file field (kept in memory, max MAX_CONTENT_LENGTH),
@@ -137,4 +93,4 @@ function fileUpload(field, config) {
   return middleware;
 }
 
-module.exports.fileUpload = fileUpload;
+module.exports = { createRouter, loginRequired, adminRequired, studentRequired, getOwnedOr404, fileUpload };

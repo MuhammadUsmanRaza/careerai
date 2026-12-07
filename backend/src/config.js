@@ -6,8 +6,10 @@
 const path = require("path");
 const crypto = require("crypto");
 
-const ROOT = path.resolve(__dirname, "..");
-require("dotenv").config({ path: path.join(ROOT, ".env"), quiet: true });
+const ROOT = path.resolve(__dirname, "..");            // backend/
+const PROJECT_ROOT = path.resolve(ROOT, "..");         // repository root
+// One .env for the whole project (repository root); backend/.env is also accepted
+require("dotenv").config({ path: [path.join(ROOT, ".env"), path.join(PROJECT_ROOT, ".env")], quiet: true });
 
 const env = (name, fallback = "") => {
   const v = process.env[name];
@@ -68,6 +70,9 @@ function buildConfig(name = env("NODE_ENV", "development")) {
     ADMIN_PASSWORD: env("ADMIN_PASSWORD"),
     ADMIN_NAME: env("ADMIN_NAME", "CareerAI Admin"),
 
+    // Built React app (npm run build) served by Express in production
+    FRONTEND_DIST: path.join(PROJECT_ROOT, "frontend", "dist"),
+
     HOST: env("HOST", "127.0.0.1"),
     PORT: int("PORT", 5000),
   };
@@ -94,4 +99,4 @@ function buildConfig(name = env("NODE_ENV", "development")) {
   return base;
 }
 
-module.exports = { buildConfig, ROOT };
+module.exports = { buildConfig, ROOT, PROJECT_ROOT };

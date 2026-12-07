@@ -1,0 +1,37 @@
+{
+  "name": "careerai-backend",
+  "version": "3.0.0",
+  "description": "CareerAI REST API — Node.js + Express + MySQL backend for the React frontend",
+  "main": "server.js",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "init-db": "node scripts/cli.js init-db",
+    "seed-db": "node scripts/cli.js seed-db",
+    "create-admin": "node scripts/cli.js create-admin",
+    "test": "node --test --test-concurrency=1 tests/"
+  },
+  "dependencies": {
+    "@google/genai": "^2.32.0",
+    "cookie-session": "^2.1.1",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mammoth": "^1.13.1",
+    "multer": "^2.5.0",
+    "mysql2": "^3.26.1",
+    "openai": "^6.49.0",
+    "pdfjs-dist": "^4.10.38",
+    "pdfkit": "^0.21.0",
+    "sequelize": "^6.37.8",
+    "validator": "^13.15.35"
+  },
+  "devDependencies": {
+    "sqlite3": "^6.0.1",
+    "supertest": "^7.3.2"
+  }
+}

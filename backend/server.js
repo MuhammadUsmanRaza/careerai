@@ -1,6 +1,6 @@
 "use strict";
 /**
- * CareerAI entry point.
+ * CareerAI API server entry point.
  *
  *   npm start          (production-style)
  *   npm run dev        (restarts on file changes)
@@ -20,7 +20,7 @@ app.locals.db.sequelize.authenticate()
           : `Could not start the server: ${err.message}`);
         process.exit(1);
       }
-      console.log(`CareerAI running on http://${HOST}:${PORT}`);
+      console.log(`CareerAI API running on http://${HOST}:${PORT}`);
     });
   })
   .catch((err) => {

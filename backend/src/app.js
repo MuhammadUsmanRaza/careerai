@@ -1,30 +1,35 @@
 "use strict";
 /**
- * CareerAI application factory (Express).
+ * CareerAI API application factory (Express).
  *
- * createApp(config) wires: database models, sessions, CSRF protection, Content-Security-Policy,
- * the Nunjucks template engine, all route modules and error pages.
+ * createApp(config) wires: database models, cookie sessions, CSRF protection, security headers,
+ * the JSON REST API under /api and JSON error responses. In production it also serves the built
+ * React app (frontend/dist), so the whole project can be deployed as one Node.js process.
  */
-const path = require("path");
 const fs = require("fs");
+const path = require("path");
 const crypto = require("crypto");
 const express = require("express");
 const cookieSession = require("cookie-session");
-const nunjucks = require("nunjucks");
 
-const { buildConfig, ROOT } = require("./config");
+const { buildConfig } = require("./config");
 const { createDb } = require("./models");
 const ai = require("./services/ai");
-const { HttpError, wantsJson } = require("./lib/http");
+const { HttpError } = require("./lib/http");
 const { createRouter } = require("./lib/router");
 
 const ERROR_MESSAGES = {
-  400: ["Bad request", "The request could not be understood. Please refresh and try again."],
-  403: ["Access denied", "You do not have permission to view this page."],
-  404: ["Page not found", "The page you are looking for does not exist or was moved."],
-  405: ["Action not allowed", "This page cannot be used that way. Please go back and use the buttons provided."],
-  413: ["File too large", "Uploaded files must be smaller than 5 MB."],
-  500: ["Something went wrong", "An unexpected error occurred. Please try again later."],
+  400: "The request could not be understood. Please refresh and try again.",
+  401: "Your session has expired. Please log in again.",
+  403: "You do not have permission to do that.",
+  404: "The page or record you are looking for does not exist or was moved.",
+  405: "This action cannot be used that way.",
+  409: "This record was changed in the meantime. Please reload and try again.",
+  413: "Uploaded files must be smaller than 5 MB.",
+  422: "Please fix the highlighted fields.",
+  429: "Too many requests. Please wait a moment and try again.",
+  500: "An unexpected error occurred. Please try again later.",
+  503: "The AI service is temporarily unavailable. Please try again.",
 };
 
 function createApp(configOrName) {
@@ -46,16 +51,11 @@ function createApp(configOrName) {
   app.locals.db = db;
   app.locals.logger = logger;
 
-  // ---------------------------------------------------------------- templates
-  const env = require("./lib/templating").createEnvironment(path.join(ROOT, "views"), config);
-  app.locals.nunjucks = env;
-
-  // ---------------------------------------------------------------- security headers + CSP nonce
+  // ---------------------------------------------------------------- security headers
   app.use((req, res, next) => {
-    res.locals.cspNonce = crypto.randomBytes(16).toString("base64url");
     res.setHeader("Content-Security-Policy", [
       "default-src 'self'",
-      `script-src 'self' 'nonce-${res.locals.cspNonce}'`,
+      "script-src 'self'",
       "style-src 'self' 'unsafe-inline'",
       "font-src 'self'",
       "img-src 'self' data:",
@@ -71,11 +71,9 @@ function createApp(configOrName) {
     next();
   });
 
-  app.use("/static", express.static(path.join(ROOT, "public"), { maxAge: config.DEBUG ? 0 : "1h", index: false }));
-
   // ---------------------------------------------------------------- body parsing (5 MB hard limit)
-  app.use(express.urlencoded({ extended: false, limit: config.MAX_CONTENT_LENGTH, parameterLimit: 2000 }));
-  app.use(express.json({ limit: config.MAX_CONTENT_LENGTH, strict: false }));
+  app.use("/api", express.json({ limit: config.MAX_CONTENT_LENGTH, strict: false }));
+  app.use("/api", express.urlencoded({ extended: false, limit: config.MAX_CONTENT_LENGTH, parameterLimit: 2000 }));
   // NUL characters have no legitimate use in form/JSON/query input and upset some databases
   const stripNul = (v) => {
     if (typeof v === "string") return v.includes("\u0000") ? v.replace(/\u0000/g, "") : v;
@@ -90,15 +88,15 @@ function createApp(configOrName) {
     next();
   });
 
-  // ---------------------------------------------------------------- sessions (signed cookie)
-  app.use(cookieSession({
+  // ---------------------------------------------------------------- sessions (signed, httpOnly cookie)
+  app.use("/api", cookieSession({
     name: "session",
     keys: [config.SECRET_KEY],
     httpOnly: true,
     sameSite: "lax",
     secure: config.SESSION_COOKIE_SECURE,
   }));
-  app.use((req, res, next) => {
+  app.use("/api", (req, res, next) => {
     const s = req.session;
     // Sessions expire after 8 hours of inactivity unless "remember me" was ticked (7 days)
     const now = Date.now();
@@ -109,11 +107,11 @@ function createApp(configOrName) {
     next();
   });
 
-  // ---------------------------------------------------------------- flash messages + CSRF
-  app.use(require("./lib/session").sessionHelpers(config));
+  // ---------------------------------------------------------------- CSRF + login helpers
+  app.use("/api", require("./lib/session").sessionHelpers(config));
 
   // ---------------------------------------------------------------- current user
-  app.use(async (req, res, next) => {
+  app.use("/api", async (req, res, next) => {
     req.user = null;
     const uid = req.session && req.session.uid;
     if (uid) {
@@ -131,19 +129,14 @@ function createApp(configOrName) {
         req.session.uid = null;
       }
     }
-    res.locals.current_user = req.user || { is_authenticated: false, is_admin: false, skills: [] };
-    if (req.user) req.user.is_authenticated = true;
     next();
   });
 
-  // ---------------------------------------------------------------- routes
-  const router = createRouter(app, env);
-  app.locals.urlFor = router.urlFor;
-  env.addGlobal("url_for", (...args) => router.urlFor(...args));
+  // ---------------------------------------------------------------- API routes
+  const router = createRouter(app);
   const ctx = { app, config, db, models: db.models, logger, router, ai };
-  // Async handler errors (Express 5 forwards rejected promises to the error handler)
-  require("./routes/dashboard")(ctx);
   require("./routes/auth")(ctx);
+  require("./routes/dashboard")(ctx);
   require("./routes/resume")(ctx);
   require("./routes/builder")(ctx);
   require("./routes/interview")(ctx);
@@ -151,30 +144,28 @@ function createApp(configOrName) {
   require("./routes/jobs")(ctx);
   require("./routes/admin")(ctx);
   router.finalize();
+  app.use("/api", (req, res, next) => next(new HttpError(404)));
 
-  // ---------------------------------------------------------------- errors
-  const renderError = (req, res, code, title, message) => {
-    res.status(code);
-    if (wantsJson(req)) return res.json({ ok: false, error: message });
-    return res.send(env.render("errors/error.html", { ...res.locals, ...req.templateContext(), code, title, message }));
-  };
-  app.use((req, res) => {
-    const [title, message] = ERROR_MESSAGES[404];
-    renderError(req, res, 404, title, message);
-  });
+  // ---------------------------------------------------------------- React app (production build)
+  const indexHtml = path.join(config.FRONTEND_DIST, "index.html");
+  if (!config.TESTING && fs.existsSync(indexHtml)) {
+    app.use(express.static(config.FRONTEND_DIST, { maxAge: config.DEBUG ? 0 : "1h", index: false }));
+    // Client-side routes (/dashboard, /resume/3 ...) all load the single-page app
+    app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(indexHtml));
+  }
+
+  // ---------------------------------------------------------------- errors (always JSON)
+  app.use((req, res) => res.status(404).json({ ok: false, error: ERROR_MESSAGES[404] }));
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     let code = err instanceof HttpError ? err.status : (err.status || err.statusCode || 500);
     if (err.type === "entity.too.large" || err.code === "LIMIT_FILE_SIZE") code = 413;
     if (err.type === "entity.parse.failed") code = 400;
-    if (err.code === "EBADCSRFTOKEN") {
-      return renderError(req, res, 400, "Security check failed", "Your session form token expired. Please refresh the page and try again.");
-    }
     if (!ERROR_MESSAGES[code]) code = code >= 500 ? 500 : 400;
     if (code === 500) logger.error(err && err.stack ? err.stack : String(err));
-    const [title, message] = ERROR_MESSAGES[code];
-    if (!req.templateContext) req.templateContext = () => ({});
-    return renderError(req, res, code, title, message);
+    const message = (err instanceof HttpError && err.userMessage) || ERROR_MESSAGES[code];
+    const extra = err instanceof HttpError ? err.extra : {};
+    return res.status(code).json({ ok: false, error: message, ...extra });
   });
 
   return app;

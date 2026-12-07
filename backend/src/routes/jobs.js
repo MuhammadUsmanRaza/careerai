@@ -1,8 +1,9 @@
 "use strict";
-/** Smart Job Recommendations and Skill Gap Analyzer. */
-const { render, studentRequired } = require("../lib/router");
-const { HttpError, toInt } = require("../lib/http");
+/** Smart Job Recommendations and Skill Gap Analyzer API. */
+const { studentRequired } = require("../lib/router");
+const { HttpError, toInt, str } = require("../lib/http");
 const { WEIGHTS, buildResources, matchJob, rankJobs, userSkillSet } = require("../services/recommendation");
+const serialize = require("../lib/serialize");
 
 /** Escape LIKE wildcards so user text is matched literally. */
 const likeText = (s) => `%${s.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -12,9 +13,8 @@ module.exports = function jobRoutes({ router, models, db }) {
   const { Job } = models;
   const { Op } = db;
   const withSkills = [{ association: "skills", include: ["skill"] }];
-  const str = (v) => (typeof v === "string" ? v : "");
 
-  route("GET", "/jobs/", "jobs.index", studentRequired, async (req, res) => {
+  route("GET", "/api/jobs", studentRequired, async (req, res) => {
     const q = str(req.query.q).trim().slice(0, 100);
     const location = str(req.query.location).trim().slice(0, 100);
     const jobType = str(req.query.type).trim();
@@ -31,20 +31,13 @@ module.exports = function jobRoutes({ router, models, db }) {
 
     const locRows = await Job.findAll({ attributes: ["location"], where: { is_active: true }, group: ["location"], raw: true });
     const locations = [...new Set(locRows.map((r) => r.location).filter((l) => l !== null))].sort();
-    return render(req, res, "jobs/list.html", {
-      results, q, location, job_type: jobType, sort, job_types: Job.JOB_TYPES, locations,
+    return res.json({
+      ok: true, results: results.map(serialize.match), job_types: Job.JOB_TYPES, locations,
       has_skills: req.user.skills.length > 0, weights: WEIGHTS,
     });
   });
 
-  route("GET", "/jobs/:job_id", "jobs.detail", studentRequired, async (req, res) => {
-    const job = await Job.findByPk(parseInt(req.params.job_id, 10), { include: withSkills });
-    if (!job || !job.is_active) throw new HttpError(404);
-    const match = matchJob(userSkillSet(req.user), job);
-    return render(req, res, "jobs/detail.html", { job, match, weights: WEIGHTS });
-  });
-
-  route("GET", "/jobs/skill-gap", "jobs.skill_gap", studentRequired, async (req, res) => {
+  route("GET", "/api/jobs/skill-gap", studentRequired, async (req, res) => {
     const jobs = await Job.findAll({ where: { is_active: true }, include: withSkills, order: [["title", "ASC"]] });
     const jobId = toInt(req.query.job_id);
     const selected = jobs.find((j) => j.id === jobId) || null;
@@ -56,8 +49,21 @@ module.exports = function jobRoutes({ router, models, db }) {
       for (const m of match.missing) {
         learn.push({ skill: m.name, importance: m.importance, resources: await buildResources(models, m.name, [], cache) });
       }
-      analysis = { match, learn, required_missing: match.missing.filter((m) => m.importance === "required").length };
+      analysis = { match: serialize.match(match), learn, required_missing: match.missing.filter((m) => m.importance === "required").length };
     }
-    return render(req, res, "jobs/skill_gap.html", { jobs, selected, analysis, user_skills: req.user.skills });
+    return res.json({
+      ok: true,
+      jobs: jobs.map((j) => ({ id: j.id, title: j.title, company: j.company })),
+      selected: selected ? serialize.job(selected) : null,
+      analysis,
+      user_skills: serialize.userSkills(req.user),
+    });
+  });
+
+  route("GET", "/api/jobs/:job_id", studentRequired, async (req, res) => {
+    const job = await Job.findByPk(parseInt(req.params.job_id, 10), { include: withSkills });
+    if (!job || !job.is_active) throw new HttpError(404);
+    const match = matchJob(userSkillSet(req.user), job);
+    return res.json({ ok: true, job: serialize.job(job), match: serialize.match(match), weights: WEIGHTS });
   });
 };
