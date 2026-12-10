@@ -16,14 +16,18 @@ export function UiProvider({ children }) {
 
   const notify = useCallback((text, category = "info") => {
     if (!text) return;
-    setMessages((list) => [...list, { id: nextId.current++, text, category, seen: false }]);
+    setMessages((list) => [...list, { id: nextId.current++, text, category, at: Date.now() }]);
   }, []);
 
   const dismiss = useCallback((id) => setMessages((list) => list.filter((m) => m.id !== id)), []);
 
-  // Like server-side flash messages: a message survives the navigation it triggered, then expires
+  // Like server-side flash messages: a message created just before a navigation (for example
+  // "Resume deleted." followed by a redirect) is shown on the next page; older ones are cleared.
+  const firstPath = useRef(true);
   useEffect(() => {
-    setMessages((list) => list.filter((m) => !m.seen).map((m) => ({ ...m, seen: true })));
+    if (firstPath.current) { firstPath.current = false; return; }
+    const now = Date.now();
+    setMessages((list) => list.filter((m) => now - m.at < 1500).map((m) => ({ ...m, at: 0 })));
   }, [location.pathname]);
 
   const withLoading = useCallback(async (text, fn) => {

@@ -517,3 +517,6 @@ code { color: #f0abfc; }
   .stats-strip .stat-k i { width: 30px; height: 30px; }
   .topbar .crumb-root, .topbar .crumb-sep { display: none; }
 }
+
+/* #section links (e.g. /profile#skills) stop below the sticky top bar */
+.content [id] { scroll-margin-top: 96px; }

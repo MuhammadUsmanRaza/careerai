@@ -9,6 +9,7 @@ import { useForm } from "../../hooks/useForm";
 /** Only follow ?next= to a path on this site (prevents open redirects). */
 function safeNext(target) {
   if (!target || !target.startsWith("/") || target.startsWith("//") || target.includes("\\")) return null;
+  if ([...target].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)) return null;  // control characters
   return target;
 }
 

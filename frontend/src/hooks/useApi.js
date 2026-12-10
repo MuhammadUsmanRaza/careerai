@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 
 /**
@@ -8,16 +8,19 @@ import { api } from "../api/client";
 export function useApi(path, params) {
   const key = JSON.stringify(params || {});
   const [state, setState] = useState({ data: null, error: null, loading: Boolean(path) });
+  // Only the newest request may update the state (fast filter changes can finish out of order)
+  const latest = useRef(0);
 
   const load = useCallback(async (silent = false) => {
     if (!path) return null;
+    const requestId = ++latest.current;
     if (!silent) setState((s) => ({ ...s, loading: true, error: null }));
     try {
       const data = await api.get(path, JSON.parse(key));
-      setState({ data, error: null, loading: false });
+      if (requestId === latest.current) setState({ data, error: null, loading: false });
       return data;
     } catch (error) {
-      setState({ data: null, error, loading: false });
+      if (requestId === latest.current) setState({ data: null, error, loading: false });
       return null;
     }
   }, [path, key]);

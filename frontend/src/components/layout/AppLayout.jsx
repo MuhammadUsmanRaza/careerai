@@ -9,11 +9,25 @@ import { PageContext, usePageMeta } from "./PageContext";
 export default function AppLayout() {
   const { user } = useAuth();
   const meta = usePageMeta();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const [scrolled, setScrolled] = useState(false);
 
   const closeSidebar = () => document.body.classList.remove("sidebar-open");
   useEffect(() => { closeSidebar(); window.scrollTo(0, 0); }, [pathname]);
+
+  // Links such as /profile#skills: wait (up to 3 s) for the page's data to render, then scroll to the section
+  useEffect(() => {
+    if (!hash) return undefined;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (el || ++tries > 30) {
+        clearInterval(timer);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 100);
+    return () => clearInterval(timer);
+  }, [pathname, hash]);
 
   // Glass top bar once the page scrolls
   useEffect(() => {

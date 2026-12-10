@@ -149,9 +149,17 @@ function createApp(configOrName) {
   // ---------------------------------------------------------------- React app (production build)
   const indexHtml = path.join(config.FRONTEND_DIST, "index.html");
   if (!config.TESTING && fs.existsSync(indexHtml)) {
+    // Vite gives built files content-hashed names, so they can be cached for a year
+    app.use("/assets", express.static(path.join(config.FRONTEND_DIST, "assets"), {
+      index: false, fallthrough: false, immutable: true, maxAge: config.DEBUG ? 0 : "365d",
+    }));
     app.use(express.static(config.FRONTEND_DIST, { maxAge: config.DEBUG ? 0 : "1h", index: false }));
-    // Client-side routes (/dashboard, /resume/3 ...) all load the single-page app
-    app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(indexHtml));
+    // Client-side routes (/dashboard, /resume/3 ...) all load the single-page app; the page itself is
+    // never cached, so a new build is picked up on the next visit
+    app.get(/^\/(?!api\/|assets\/).*/, (req, res) => {
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile(indexHtml);
+    });
   }
 
   // ---------------------------------------------------------------- errors (always JSON)

@@ -40,6 +40,26 @@ forms with missing required fields. **Not re-run for this version:** the axe-cor
 the real OpenAI API, and a full page-by-page run against MySQL. Against the local MySQL database only the API start-up,
 `GET /api/auth/me` and the Vite `/api` proxy were checked.
 
+**Deep QA round (7 December 2026, React version)**
+
+| Check | Result |
+|-------|--------|
+| ESLint (recommended + React + `react-hooks` rules) on all 47 frontend files | ✅ 0 errors, 0 warnings (a planted hooks violation was caught, so the rules were active) |
+| 23 API edge-case probes: tampered session cookie, 6 MB JSON body, 5 MB+ upload, wrong methods, huge/negative/decimal ids, odd search text, HTML in input, wrong JSON types, mass assignment of `role`/`email`, missing CSRF header, new CSRF token after logout | ✅ 23/23, every response JSON, no 5xx |
+| Production serving (`npm start` with the built app, live MySQL, read-only requests) | ✅ Deep links return the app, CSP has no inline scripts, unknown `/api` paths and missing `/assets` files return JSON 404 |
+| Mobile viewport (390 px): 3 public and 15 student pages, plus the off-canvas menu | ✅ No horizontal overflow; menu opens, navigates and closes |
+
+| Problem found | Severity | Fix |
+|---------------|----------|-----|
+| Fast filter changes could let an older, slower response overwrite newer results | Low | `useApi` ignores responses from superseded requests |
+| A message shown on one page (for example "Added Kotlin") reappeared on the next page the user opened | Low | Only messages created just before a navigation are carried to the next page |
+| Links such as `/profile#skills` opened the top of the page; once fixed, the section heading sat under the sticky top bar | Low | The layout scrolls to the section after its data loads; `scroll-margin-top` keeps it below the bar |
+| Built JS/CSS were re-downloaded on every visit, and a missing `/assets/*.js` returned the HTML page | Low | Hashed assets are cached for a year (`immutable`), `index.html` is `no-cache`, missing assets give 404 |
+| The login page's `?next=` check did not reject control characters (React Router already made this harmless) | Low (hardening) | Control characters are rejected |
+
+**Known limitation:** if a session expires while the Resume Builder has unsaved edits, the user is sent to the login page
+and the edits typed since the last autosave (at most about 2.5 seconds) are lost.
+
 ---
 
 ## Previous version: Node.js / Express backend with server-rendered pages (6–7 December 2026)
