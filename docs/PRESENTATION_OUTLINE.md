@@ -74,7 +74,7 @@
   signs out every other device
 
 ### Slide 13 — Testing and quality
-* 61 automated API tests, all passing: auth, uploads, AI pipeline, interview flow, matching, admin, ownership,
+* 68 automated API tests, all passing: auth, uploads, AI pipeline, interview flow, matching, admin, ownership,
   resume builder, CSRF and security headers; plus a headless-Chrome walk-through of every React page
 * Premium dark "Obsidian" design: WCAG AA contrast, keyboard focus on every control, 0 axe-core violations
 * Works offline: Bootstrap, icons, charts and fonts are bundled, so only the AI features need internet

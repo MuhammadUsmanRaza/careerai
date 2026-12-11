@@ -44,7 +44,12 @@ export function AuthProvider({ children }) {
     loggedOut,
     login: async (form) => { const data = apply(await api.post("/auth/login", form)); setLoggedOut(false); return data; },
     register: async (form) => { const data = apply(await api.post("/auth/register", form)); setLoggedOut(false); return data; },
-    logout: async () => { setLoggedOut(true); return apply(await api.post("/auth/logout")); },
+    logout: async () => {
+      setLoggedOut(true);
+      // the assistant conversation stays private on shared computers
+      Object.keys(sessionStorage).filter((k) => k.startsWith("careerai.assistant.")).forEach((k) => sessionStorage.removeItem(k));
+      return apply(await api.post("/auth/logout"));
+    },
   }), [user, appInfo, loading, loggedOut, refresh, apply]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

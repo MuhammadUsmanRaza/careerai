@@ -4,6 +4,11 @@
  * No network calls are made. `fake.fail = new Error(...)` makes the next calls throw.
  */
 function reply(prompt) {
+  if (prompt.includes("CareerAI Assistant")) {
+    return { reply: "Focus on SQL and Docker next.\n- Build one small project\n- Practise an interview",
+      links: [{ path: "/interview" }, { path: "https://evil.example" }, { path: "/jobs/skill-gap" }, { path: "/interview" }],
+      suggestions: ["Which projects should I build?", "How do I prepare for interviews?"] };
+  }
   if (prompt.includes("final performance report")) {
     return { summary: "Solid answers overall.", strengths: ["Clear"], weaknesses: ["Brief"], improvement_areas: ["Add examples"], study_topics: ["SQL joins"] };
   }

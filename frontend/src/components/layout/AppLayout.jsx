@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import ChatWidget from "../ChatWidget";
 import Flashes from "../Flashes";
 import Sidebar from "./Sidebar";
 import { PageContext, usePageMeta } from "./PageContext";
@@ -53,12 +54,13 @@ export default function AppLayout() {
             </div>
             <div className="ms-auto d-flex align-items-center gap-2" ref={meta.setActionsEl} />
           </header>
-          <main className="content">
+          <main className={`content ${user.is_admin ? "" : "has-assistant"}`}>
             <Flashes />
             <Outlet />
           </main>
         </div>
       </div>
+      {!user.is_admin && <ChatWidget />}
     </PageContext.Provider>
   );
 }

@@ -6,30 +6,13 @@ const { HttpError } = require("../lib/http");
 const { CareerProfileForm, RoadmapForm, EDUCATION_LEVELS } = require("../schemas");
 const { buildResources, compareSkillLists, searchLink, userSkillSet } = require("../services/recommendation");
 const serialize = require("../lib/serialize");
+const { profileForAi: buildProfileForAi } = require("../services/profileContext");
 
 module.exports = function careerRoutes({ router, models, db, ai }) {
   const { route } = router;
-  const { CareerRecommendation, Interview, LearningRoadmap, ResumeAnalysis, RoadmapItem } = models;
+  const { CareerRecommendation, LearningRoadmap, RoadmapItem } = models;
 
-  async function profileForAi(user) {
-    const latest = await ResumeAnalysis.findOne({ where: { user_id: user.id }, order: [["created_at", "DESC"]] });
-    const completed = await Interview.findAll({ where: { user_id: user.id, status: Interview.STATUS_COMPLETED }, order: [["id", "ASC"]] });
-    return {
-      "Education level": user.education_level,
-      "Field of study": user.field_of_study,
-      Institution: user.institution,
-      "Expected graduation": user.graduation_year,
-      "Skills (with proficiency)": user.skills.map((us) => `${us.skill.name} (${us.proficiency})`).join(", "),
-      Interests: user.interests,
-      "Career goal": user.career_goal,
-      Headline: user.headline,
-      About: (user.bio || "").slice(0, 600),
-      "Latest resume assessment": latest ? `score ${latest.overall_score}/100 — ${latest.summary}` : null,
-      "Skills detected in resume": latest ? (latest.detected_skills || []).join(", ") : null,
-      "Mock interviews": completed.length
-        ? completed.slice(-5).map((i) => `${i.job_role} (${i.difficulty}): ${i.overall_score}/100`).join(", ") : null,
-    };
-  }
+  const profileForAi = (user) => buildProfileForAi(models, user);
 
   /** Recommendations plus a live skill comparison and learning links. */
   async function decorate(recs, user) {

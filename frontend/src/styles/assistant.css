@@ -1,0 +1,112 @@
+/* CareerAI Assistant — floating chat widget (bottom-right corner of student pages) */
+
+.assistant-launcher {
+  position: fixed; right: 24px; bottom: 24px; z-index: 1032;
+  width: 58px; height: 58px; border-radius: 50%; border: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 1.45rem; background: var(--grad-strong);
+  box-shadow: 0 12px 30px rgba(79, 70, 229, .45), 0 0 0 1px rgba(255, 255, 255, .08) inset;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.assistant-launcher:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 16px 36px rgba(79, 70, 229, .55), 0 0 0 1px rgba(255, 255, 255, .12) inset; }
+.assistant-launcher:focus-visible { outline: 3px solid var(--em-d); outline-offset: 3px; }
+.assistant-launcher:not(.is-open)::after {         /* soft attention ring */
+  content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgba(167, 139, 250, .45);
+  animation: assistant-pulse 2.6s ease-out infinite; pointer-events: none;
+}
+@keyframes assistant-pulse { 0% { opacity: .9; transform: scale(.92); } 70%, 100% { opacity: 0; transform: scale(1.25); } }
+
+.assistant-panel {
+  position: fixed; right: 24px; bottom: 96px; z-index: 1032;
+  width: 390px; height: min(600px, calc(100vh - 130px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: rgba(15, 15, 23, .96); backdrop-filter: blur(18px) saturate(1.3);
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .6), 0 0 0 1px rgba(167, 139, 250, .08);
+  animation: assistant-in .22s ease-out;
+}
+@keyframes assistant-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.assistant-head {
+  display: flex; align-items: center; gap: .7rem; padding: .85rem 1rem;
+  border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(139, 92, 246, .10), transparent);
+}
+.assistant-avatar {
+  width: 38px; height: 38px; border-radius: 12px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--grad-strong); color: #fff; font-size: 1.05rem;
+}
+.assistant-title { font-family: var(--sans); font-size: .98rem; font-weight: 600; margin: 0; color: var(--ink); letter-spacing: -.01em; }
+.assistant-sub { font-size: .74rem; color: var(--muted); }
+.assistant-icon-btn {
+  border: 0; background: transparent; color: var(--ink-2); width: 34px; height: 34px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.assistant-icon-btn:hover { background: var(--raised); color: var(--ink); }
+.assistant-icon-btn:focus-visible { outline: 2px solid var(--em); outline-offset: 1px; }
+
+.assistant-body { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: .65rem; scroll-behavior: smooth; }
+.assistant-body:focus-visible { outline: 2px solid var(--em); outline-offset: -2px; }
+
+.assistant-msg { max-width: 88%; padding: .65rem .85rem; border-radius: 16px; font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; }
+.assistant-msg p { margin: 0 0 .4rem; }
+.assistant-msg p:last-child, .assistant-msg ul:last-child { margin-bottom: 0; }
+.assistant-msg ul { margin: 0 0 .4rem; padding-left: 1.1rem; }
+.assistant-msg li { margin-bottom: .15rem; }
+.assistant-msg.bot { align-self: flex-start; background: var(--raised); border: 1px solid var(--line); color: var(--ink); border-top-left-radius: 6px; }
+.assistant-msg.me { align-self: flex-end; background: var(--grad-strong); color: #fff; border-top-right-radius: 6px; white-space: pre-wrap; }
+
+.assistant-links { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .55rem; }
+.assistant-link {
+  font-size: .78rem; font-weight: 500; text-decoration: none; color: var(--em-d);
+  background: var(--em-soft); border: 1px solid rgba(167, 139, 250, .28); border-radius: 999px; padding: .2rem .65rem;
+}
+.assistant-link:hover { color: #fff; border-color: var(--em); }
+
+.assistant-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.assistant-chip {
+  font-size: .8rem; color: var(--ink-2); background: transparent; text-align: left;
+  border: 1px solid var(--line-strong); border-radius: 999px; padding: .32rem .75rem;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.assistant-chip:hover { color: var(--ink); border-color: var(--em); background: var(--em-soft); }
+.assistant-chip:focus-visible { outline: 2px solid var(--em); outline-offset: 1px; }
+
+.assistant-error {
+  font-size: .82rem; color: var(--rose); background: var(--rose-soft);
+  border: 1px solid rgba(251, 113, 133, .3); border-radius: 12px; padding: .5rem .75rem;
+}
+.assistant-error .btn-link { color: var(--ink); font-size: .82rem; }
+
+.assistant-input { display: flex; align-items: flex-end; gap: .5rem; padding: .7rem .8rem .4rem; border-top: 1px solid var(--line); }
+.assistant-input textarea {
+  flex: 1; resize: none; max-height: 120px; min-height: 42px; field-sizing: content;
+  background: var(--sunken); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 14px;
+  padding: .6rem .8rem; font-size: .88rem; line-height: 1.4;
+}
+.assistant-input textarea::placeholder { color: var(--muted); }
+.assistant-input textarea:focus { outline: none; border-color: var(--em); box-shadow: 0 0 0 3px var(--em-soft); }
+.assistant-send {
+  width: 42px; height: 42px; flex: none; border: 0; border-radius: 12px; color: #fff; background: var(--grad-strong);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.assistant-send:disabled { opacity: .45; }
+.assistant-send:focus-visible { outline: 2px solid var(--em-d); outline-offset: 2px; }
+.assistant-foot { font-size: .7rem; color: var(--muted); text-align: center; padding: 0 .8rem .6rem; }
+
+/* Phones: the panel becomes a sheet above the launcher */
+@media (max-width: 575.98px) {
+  .assistant-launcher { right: 16px; bottom: 16px; width: 54px; height: 54px; }
+  .assistant-panel { left: 8px; right: 8px; bottom: 80px; width: auto; height: calc(100dvh - 96px); }
+  .assistant-msg { max-width: 92%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-launcher::after { animation: none; display: none; }
+  .assistant-panel { animation: none; }
+  .assistant-launcher, .assistant-launcher:hover { transition: none; transform: none; }
+}
+
+@media print { .assistant-launcher, .assistant-panel { display: none !important; } }
+
+/* room for the assistant button at the end of student pages */
+main.content.has-assistant { padding-bottom: 6.5rem; }

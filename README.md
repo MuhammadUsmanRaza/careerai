@@ -44,6 +44,7 @@ job listings, skills, students and view platform statistics.
 | 8 | **Learning Roadmap** | AI-generated beginner → intermediate → advanced plan with week estimates and resources; tick off steps to track progress |
 | 9 | **Admin dashboard** | Platform statistics with charts, student list/search/detail, activate/deactivate/delete students, resume & interview activity, job CRUD (hide/show/delete), skills & category management |
 | 10 | **AI Resume Builder** | Five templates (Modern, Professional, Minimal, Creative, ATS-friendly); 8-step form (personal info, education, experience, skills with proficiency, projects, certifications); live preview that updates as you type; AI writing assistant (improve wording, fix grammar, suggest skills **demonstrated in your own text**, never invented); multi-page PDF download; save, edit, duplicate, delete, re-download; one-click analysis with the Resume Analyzer and feedback shown back in the editor |
+| 11 | **AI Career Assistant** | Chat button in the bottom-right corner of every student page. Answers questions about careers, skills, resumes, interviews and job hunting using the student's own profile, latest resume score and recent interview results; replies in the student's language (including Roman Urdu); suggests follow-up questions and links to the right CareerAI page; declines off-topic requests. The conversation stays in the browser tab and is cleared on logout |
 
 ## Technology stack
 
@@ -104,7 +105,8 @@ CareerAI/
 │   │   │   ├── interview.js  # /api/interviews: setup, answer, finalize, history
 │   │   │   ├── career.js     # /api/career, /api/roadmaps
 │   │   │   ├── jobs.js       # /api/jobs, job detail, skill gap
-│   │   │   └── admin.js      # /api/admin: stats, students, activity, jobs, skills
+│   │   │   ├── admin.js      # /api/admin: stats, students, activity, jobs, skills
+│   │   │   └── assistant.js  # /api/assistant/chat: the corner AI career assistant
 │   │   └── services/
 │   │       ├── ai.js               # ALL AI calls, Gemini or OpenAI (prompts, JSON validation, errors, limits)
 │   │       ├── resumeFiles.js      # upload validation, storage, text extraction

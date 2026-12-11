@@ -143,6 +143,7 @@ function createApp(configOrName) {
   require("./routes/career")(ctx);
   require("./routes/jobs")(ctx);
   require("./routes/admin")(ctx);
+  require("./routes/assistant")(ctx);
   router.finalize();
   app.use("/api", (req, res, next) => next(new HttpError(404)));
 

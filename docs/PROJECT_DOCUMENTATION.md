@@ -75,6 +75,7 @@ A 401 response makes the app return to the login page. In development Vite (port
 | `career` | `GET/POST /api/career` · `GET/POST /api/roadmaps` · `GET/DELETE /api/roadmaps/:id` · `POST /api/roadmaps/items/:id/toggle` |
 | `jobs` | `GET /api/jobs` (search/filter/sort) · `GET /api/jobs/:id` · `GET /api/jobs/skill-gap?job_id=` |
 | `builder` | `GET/POST /api/builder` · `GET /api/builder/templates` · `GET/PUT/DELETE /api/builder/:id` · `POST /api/builder/:id/ai/improve` · `POST /api/builder/:id/ai/skills` · `POST /api/builder/:id/pdf` · `GET /api/builder/:id/download` · `POST /api/builder/:id/duplicate` · `POST /api/builder/:id/analyze` |
+| `assistant` | `POST /api/assistant/chat` (students only; body `{message, history}`, returns `{reply, links, suggestions}`; nothing is stored on the server) |
 | `admin` | `GET /api/admin/stats` · `GET /api/admin/users` · `GET/DELETE /api/admin/users/:id` · `POST /api/admin/users/:id/toggle` · `GET /api/admin/activity` · `GET/POST /api/admin/jobs` · `GET/PUT/DELETE /api/admin/jobs/:id` · `POST /api/admin/jobs/:id/toggle` · `GET/POST /api/admin/skills` · `POST /api/admin/skills/rename-category` · `PATCH/DELETE /api/admin/skills/:id` |
 
 ### Frontend routes (React Router)
@@ -439,6 +440,13 @@ overall score = mean(answer scores)        criteria scores = mean per criterion
 The AI supplies the five criterion scores per answer. The weighted score and the interview totals are
 computed by CareerAI from the values stored in MySQL, so they are reproducible.
 
+### AI Career Assistant (corner chatbot)
+
+* `chatWithAssistant()` sends the student's profile summary (education, skills, goal, latest resume assessment, last 5 interview scores), the last 10 chat turns and the new message. Each is fenced as untrusted text, so a message cannot rewrite the instructions.
+* The reply is validated in code. Text is capped at 4000 characters. At most 3 page links are kept, and only from a fixed whitelist of CareerAI pages (external URLs are dropped). At most 3 follow-up suggestions are kept.
+* Messages are limited to 1000 characters. Each chat message uses the same per-student AI budget as the other features (30 requests per 10 minutes). An AI failure returns 503 with `retryable`, and the widget shows a "Try again" button.
+* The conversation is kept only in the browser's `sessionStorage` (per user, last 40 messages). It is removed on logout. The widget is hidden on the mock interview chat page and is not shown to admins.
+
 ## 7. AI Resume Builder
 
 **Flow:** My Resumes → choose a template (optionally prefilled with the student's own profile data and
@@ -532,6 +540,7 @@ dashboard recommendations. The formula is shown to users on the Jobs page.
 | 16 | My resumes (Resume Builder) | `builder/BuilderIndex.jsx` |
 | 17 | Resume template selection | `builder/BuilderNew.jsx` |
 | 18 | Multi-step resume editor + live preview + AI assistant | `builder/BuilderEdit.jsx` |
+| 19 | AI Career Assistant (floating chat, all student pages) | `components/ChatWidget.jsx` |
 | — | Not found | `NotFound.jsx` |
 
 ## 12. Future enhancements

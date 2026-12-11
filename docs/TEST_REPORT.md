@@ -7,13 +7,14 @@ The application was split into a **React single-page frontend** (`frontend/`, Vi
 Everything in this section was actually executed.
 
 **Command:** `npm test` (Node's built-in test runner + Supertest against the `/api` endpoints, in-memory SQLite, local fake AI client)
-**Result:** ✅ **61 tests passed, 0 failed** (17 suites)
+**Result:** ✅ **68 tests passed, 0 failed** (18 suites)
 
 | Suite | Tests | What is covered |
 |-------|-------|-----------------|
 | `auth.test.js` | 11 | Werkzeug-compatible password hashes; `GET /api/auth/me` session state and CSRF token; registration (201) with 422 field errors and duplicate email; login/logout, wrong password (401); login throttling (429); deactivated accounts (403 on login, 401 afterwards); password change signs out other sessions; admin flag in the session; already-logged-in users get 409 |
 | `features.test.js` | 18 | Dashboard JSON; profile update with 422 field errors; add/update/remove skills; PDF **and DOCX** upload → AI analysis → import skills → download → delete (raw resume text is never sent to the browser); wrong type, fake PDF (422) and >5 MB (413); AI failure returns a warning, never a fake result, and retry gives 503; full mock interview with weighted scores and final report; stale/empty/too-long answers; finishing early; career recommendations; roadmap generation, toggle and delete; job ranking, search, detail, skill gap, hidden jobs 404; Resume Builder create → save (422 with messages) → AI improve/skills → PDF → download → duplicate → analyse → delete; prefilled resume saves; other students' records (resumes, interviews, built resumes, roadmaps) return 404 |
 | `admin_security.test.js` | 14 | Every admin endpoint; statistics and charts; pagination metadata; activate/deactivate/delete students; admins protected (403); job CRUD with skills and 422 validation; skills add/duplicate/rename/move/delete; role separation; CSRF required on POST, DELETE, JSON and multipart requests (`X-CSRF-Token`), and multipart bodies cannot skip it; odd bodies give 4xx, never 500; security headers, `script-src 'self'` CSP, HttpOnly/SameSite cookies; JSON 404/405; JSON 401 for anonymous calls; user text returned as data |
+| `assistant.test.js` | 7 | AI Career Assistant: reply with links and suggestions; external or unknown links removed; profile included and message fenced in the prompt; history trimmed to 10 valid turns; empty and >1000-character messages give 422; AI failure gives 503 `retryable`; students only (401 anonymous, 403 admin) |
 | `ai_service.test.js` | 18 | Unchanged (AI service unit tests) |
 
 **Frontend build:** `npm run build` (Vite 8) completes without errors.
@@ -59,6 +60,27 @@ the real OpenAI API, and a full page-by-page run against MySQL. Against the loca
 
 **Known limitation:** if a session expires while the Resume Builder has unsaved edits, the user is sent to the login page
 and the edits typed since the last autosave (at most about 2.5 seconds) are lost.
+
+**AI Career Assistant (corner chatbot), browser check (headless Chrome, production build, fake AI client)**
+
+20 of 20 checks passed, with no page or console errors:
+
+* The chat button shows on student pages. It is hidden on the mock interview chat page and is not shown to admins.
+* Opening the panel focuses the input and shows 4 starter questions.
+* A reply renders its bullet list. Only whitelisted in-app links are shown; an external link in the AI reply was dropped.
+* Follow-up suggestion chips appear after a reply.
+* Enter sends the message. HTML typed by the user is shown as text and never runs.
+* Earlier turns are sent as history.
+* A page link navigates inside the app.
+* The conversation survives navigation and a page reload.
+* Escape closes the panel and returns focus to the chat button.
+* An AI failure shows "Try again", and the retry does not duplicate the question.
+* "New conversation" clears the chat.
+* On a 390 px screen the panel fits, and a page link closes it.
+* Logout removes the stored conversation.
+
+**Not checked:** replies from the real OpenAI or Gemini API. Their quality depends on the provider. The validation in
+code (whitelisted links, length limits) applies to every reply.
 
 ---
 
